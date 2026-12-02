@@ -54,7 +54,7 @@ INSERT INTO public.stock_movements(
   destination_liter_before,destination_liter_after,destination_measured_qty,
   measurement_loss_qty,do_qty_liter,do_final
 ) VALUES (
-  '2026-12-02',1,'RECEIPT','MT01',800,'PT DKA','DKA TEST 001',
+  '2026-12-02',1,'RECEIPT','MT01',800,'PT DKA','DKA  TEST 001',
   'RECEIPT_FLOWMETER_DO',1000,2000,1000,900,1700,800,200,10000,true
 );
 
