@@ -101,6 +101,29 @@ INSERT INTO public.stock_movements(
   'RECEIPT_FLOWMETER_DO',0,1000,1000,100,900,800,200,10000,false
 );
 
+DO $test$
+DECLARE
+  v_failed boolean := false;
+BEGIN
+  BEGIN
+    INSERT INTO public.stock_movements(
+      tanggal,shift,jenis,destination_storage,qty,transporter,document_reference,
+      calculation_method,meter_start_liter,meter_end_liter,transporter_measured_qty,
+      destination_liter_before,destination_liter_after,destination_measured_qty,
+      measurement_loss_qty,do_qty_liter,do_final
+    ) VALUES (
+      '2026-12-02',1,'RECEIPT','MT01',800,'PT DKA','DKA  TEST 001',
+      'RECEIPT_FLOWMETER_DO',0,1000,1000,100,900,800,200,10000,false
+    );
+  EXCEPTION WHEN raise_exception THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'Exact duplicate physical unload should be rejected even with a new request ID';
+  END IF;
+END;
+$test$;
+
 INSERT INTO public.stock_movements(
   tanggal,shift,jenis,destination_storage,qty,transporter,document_reference,
   calculation_method,meter_start_liter,meter_end_liter,transporter_measured_qty,
