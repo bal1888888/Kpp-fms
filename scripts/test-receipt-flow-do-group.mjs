@@ -14,6 +14,9 @@ test('receipt form requires shared DO reference and nominal qty with completion 
  assert.match(page,/measurement_loss_qty:measurement\.loss/);
  assert.match(page,/calculation_method:"RECEIPT_FLOWMETER_DO"/);
  assert.match(page,/rpcName=request\.payload\?\.calculation_method==="RECEIPT_FLOWMETER_DO"/);
+ assert.match(page,/const soundingDelta=hasRawSounding/);
+ assert.match(page,/Receiving Variance \(Flow Meter - Sonding\)/);
+ assert.doesNotMatch(page,/LIHAT SUPPLY PER DO/);
 });
 test('new RPC is backward compatible and server computes authoritative sounding stock',()=>{
  assert.match(migration,/save_stock_receipt_do_safe/);
