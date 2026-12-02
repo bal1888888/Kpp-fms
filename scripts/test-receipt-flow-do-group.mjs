@@ -28,6 +28,11 @@ test('new RPC is backward compatible and server computes authoritative sounding 
  assert.match(migration,/\) NOT VALID;/);
  assert.match(migration,/v_do_final := nullif\(trim\(coalesce\(p_payload->>'do_final',''\)\),''\)::boolean;/);
  assert.match(migration,/v_do_qty,v_do_final/);
+ assert.match(migration,/CREATE OR REPLACE FUNCTION private\\.kpp_stock_system_qty/);
+ assert.match(migration,/round\\(m\\.destination_liter_after-m\\.destination_liter_before,1\\)/);
+ assert.match(migration,/v_current_qty\\+v_destination_qty > coalesce/);
+ assert.match(migration,/destination_height_before in \\('NaN'::numeric,'Infinity'::numeric,'-Infinity'::numeric\\)/);
+
  assert.match(migration,/kpp_guard_receipt_do_group/);
  assert.match(migration,/prior_receipt\.do_final IS TRUE/);
  assert.match(migration,/v_document_reference is null or v_do_qty is null or v_do_qty not in \(10000,16000,24000\) or v_do_final is null/);
