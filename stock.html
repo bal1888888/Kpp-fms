@@ -1856,7 +1856,7 @@ th{background:#f8fafc;color:#475569}
             <input type="number" id="receiptMeterEnd" min="0" step="0.1" inputmode="decimal" oninput="updateReceiptCalculation()" placeholder="Setelah bongkar">
         </div>
         <div>
-            <label>Qty Masuk Sistem (Flowmeter, Liter)</label>
+            <label>Qty Flowmeter (Audit, Liter)</label>
             <input type="number" id="receiptQty" class="auto-liter" readonly placeholder="Flowmeter akhir - awal">
         </div>
         <div>
@@ -3089,7 +3089,7 @@ function buildReceiptCopyReport(measurement=null,operatorOverride="",dateTimeOve
         `Selisih Flowmeter - Sonding (audit): ${reportSignedLiters(data.loss)}`,
         `Qty DO: ${reportLiters(Number(document.getElementById("receiptDoQty").value)||0)}`,
         `Status DO: ${document.getElementById("receiptDoFinal").value==="true"?"BONGKAR SELESAI":"BELUM SELESAI / LANJUT STORAGE LAIN"}`,
-        `Stock Bertambah: ${reportLiters(data.transporterQty)} (mengikuti Flowmeter)`
+        `Stock Bertambah: ${reportLiters(data.tankQty)} (mengikuti kenaikan sounding/tera)`
     ].join("\n");
 }
 
@@ -3445,7 +3445,7 @@ function updateReceiptCalculation(){
     document.getElementById("receiptTankAfterLabel").textContent=
         `Sonding ${destination} Sesudah Bongkar (CM)`;
     document.getElementById("receiptTankQtyLabel").textContent=
-        `Qty Sonding ${destination} (audit saja)`;
+        `Qty Masuk Stock ${destination} Menurut Tera (Liter)`;
     document.getElementById("receiptTankHeightBefore").placeholder=
         `Sonding awal ${destination}`;
     document.getElementById("receiptTankHeightAfter").placeholder=
@@ -5402,7 +5402,7 @@ async function saveReceipt(){
         destination_liter_before:measurement.tankBefore.liters,
         destination_height_after_cm:measurement.tankAfter.matchedHeightCm,
         destination_liter_after:measurement.tankAfter.liters,
-        destination_measured_qty:measurement.transporterQty,
+        destination_measured_qty:measurement.tankQty,
         measurement_loss_qty:null,
         tera_version:TERA.version
     });
@@ -5417,7 +5417,7 @@ async function saveReceipt(){
 
     document.getElementById("receiptStatus").textContent=
         error?"[GAGAL] "+error.message:
-            `[OK] Bongkar ${document_reference} tersimpan. Stock ${destination_storage} bertambah ${fmt(measurement.transporterQty)} L dari Flowmeter.`;
+            `[OK] Bongkar ${document_reference} tersimpan. Stock ${destination_storage} bertambah ${fmt(measurement.tankQty)} L menurut sounding/tera. Flowmeter ${fmt(measurement.transporterQty)} L tersimpan sebagai pembanding.`;
 
     if(error){
         await finishStockSave(false,error.message);
