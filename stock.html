@@ -2807,7 +2807,7 @@ async function saveMovementEdit(){
             destination_liter_after:null,
             source_measured_qty:null,
             destination_measured_qty:null,
-            measurement_loss_qty:null,
+            measurement_loss_qty:measurement.loss,
             tera_version:null
         })
         .eq("id",id);
@@ -5387,7 +5387,7 @@ async function saveReceipt(){
         operation_mode:"LIVE",
         source_storage:null,
         destination_storage,
-        qty:measurement.transporterQty,
+        qty:measurement.tankQty,
         do_qty_liter,
         do_final,
         operator,
