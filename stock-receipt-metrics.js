@@ -27,6 +27,17 @@
     return Number(left?.do_qty_liter)===Number(right?.do_qty_liter) &&
       left?.do_final===right?.do_final;
   }
+  function stockReceiptQty(row){
+    if(row?.calculation_method==='RECEIPT_FLOWMETER_DO'){
+      const before=finite(row.destination_liter_before)?Number(row.destination_liter_before):null;
+      const after=finite(row.destination_liter_after)?Number(row.destination_liter_after):null;
+      if(before===null||after===null||after<=before)return null;
+      return round1(after-before);
+    }
+    const measured=finite(row?.destination_measured_qty)?Number(row.destination_measured_qty):null;
+    const qty=finite(row?.qty)?Number(row.qty):null;
+    return measured??qty;
+  }
   function historyReceiptMetrics(row){
     const flow=finite(row?.transporter_measured_qty)
       ? Number(row.transporter_measured_qty)
@@ -43,5 +54,5 @@
       loss:flow===null||sounding===null?null:round1(flow-sounding)
     };
   }
-  root.KPPReceiptMetrics={calculate,samePhysicalReceipt,sameReceiptMetadata,historyReceiptMetrics};
+  root.KPPReceiptMetrics={calculate,samePhysicalReceipt,sameReceiptMetadata,historyReceiptMetrics,stockReceiptQty};
 })(typeof window!=='undefined'?window:globalThis);
