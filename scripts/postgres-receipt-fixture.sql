@@ -5,9 +5,9 @@ CREATE SCHEMA private;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 CREATE OR REPLACE FUNCTION auth.uid()
-RETURNS uuid LANGUAGE sql STABLE AS $
+RETURNS uuid LANGUAGE sql STABLE AS $uid$
   SELECT nullif(current_setting('test.uid', true), '')::uuid
-$;
+$uid$;
 
 CREATE OR REPLACE FUNCTION public.current_staff_role()
 RETURNS text LANGUAGE sql STABLE AS $$ SELECT 'admin'::text $$;
