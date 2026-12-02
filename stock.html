@@ -1872,9 +1872,9 @@ th{background:#f8fafc;color:#475569}
             <input type="number" id="receiptTankQty" class="auto-liter" readonly placeholder="Liter sesudah - sebelum">
         </div>
         <div>
-            <label id="receiptLossLabel">Selisih Flow vs Sonding (audit saja)</label>
+            <label id="receiptLossLabel">Receiving Variance (Flow Meter - Sonding)</label>
             <input type="number" id="receiptLoss" class="auto-liter" readonly placeholder="Flow - Sonding">
-            <span class="field-hint">Tidak dipakai menghitung Supply Loss. Supply memakai total Flowmeter satu DO.</span>
+            <span class="field-hint">Tidak mengubah stok. Supply Loss dihitung terpisah: Qty DO dikurangi total Flow Meter dari seluruh bongkaran dengan PO/DO yang sama.</span>
         </div>
         <div>
             <label>Petugas Sonding (Akun Login)</label>
@@ -2920,8 +2920,8 @@ function receiptAuditLabel(value){
     if(value===null || value===undefined || value==="" || !Number.isFinite(Number(value)))return "-";
     const number=r1(value);
     const amount=Math.abs(number).toLocaleString("id-ID",{maximumFractionDigits:1})+" L";
-    if(number>0)return "LOSS "+amount;
-    if(number<0)return "GAIN/LEBIH "+amount;
+    if(number>0)return "FLOW > SONDING "+amount;
+    if(number<0)return "SONDING > FLOW "+amount;
     return "SESUAI 0 L";
 }
 
@@ -2929,8 +2929,8 @@ function receiptAuditReport(value){
     if(value===null || value===undefined || value==="" || !Number.isFinite(Number(value)))return "-";
     const number=r1(value);
     const amount=reportLiters(Math.abs(number));
-    if(number>0)return "LOSS "+amount;
-    if(number<0)return "GAIN/LEBIH "+amount;
+    if(number>0)return "FLOW > SONDING "+amount;
+    if(number<0)return "SONDING > FLOW "+amount;
     return "SESUAI (0 Liter)";
 }
 
@@ -3086,7 +3086,7 @@ function buildReceiptCopyReport(measurement=null,operatorOverride="",dateTimeOve
         `Flowmeter Akhir: ${reportLiters(data.meterEnd)}`,
         `Qty Menurut Transporter: ${reportLiters(data.transporterQty)}`,
         `Aktual Diterima ${destination}: ${reportLiters(data.tankQty)}`,
-        `Selisih Flowmeter - Sonding (audit): ${reportSignedLiters(data.loss)}`,
+        `Receiving Variance (Flow Meter - Sonding): ${reportSignedLiters(data.loss)}`,
         `Qty DO: ${reportLiters(Number(document.getElementById("receiptDoQty").value)||0)}`,
         `Status DO: ${document.getElementById("receiptDoFinal").value==="true"?"BONGKAR SELESAI":"BELUM SELESAI / LANJUT STORAGE LAIN"}`,
         `Stock Bertambah: ${reportLiters(data.tankQty)} (mengikuti kenaikan sounding/tera)`
