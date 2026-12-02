@@ -327,6 +327,7 @@ BEGIN
   IF new.jenis IS DISTINCT FROM 'RECEIPT'
      OR v_transporter=''
      OR v_document=''
+     OR new.do_qty_liter IS NULL
      OR new.do_qty_liter NOT IN (10000,16000,24000)
      OR new.do_final IS NULL THEN
     RAISE EXCEPTION 'Transportir, Nomor DO unik, Qty DO dan status bongkaran terakhir wajib diisi.';
