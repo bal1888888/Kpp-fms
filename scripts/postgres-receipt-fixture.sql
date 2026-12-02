@@ -122,6 +122,6 @@ INSERT INTO public.stock_movements(
   destination_liter_before,destination_liter_after,destination_measured_qty,
   measurement_loss_qty,do_qty_liter,do_final
 ) VALUES (
-  '2026-12-01',1,'RECEIPT','MT02',500,'Legacy Haulier','OLD-DO-02',
+  '2026-12-01',1,'RECEIPT','MT02',501,'Legacy Haulier','OLD-DO-02',
   'RECEIPT_FLOWMETER_DO',0,500,500,NULL,NULL,500,NULL,10000,true
 );
