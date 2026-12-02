@@ -76,7 +76,7 @@ jobs:
         run: |
           psql --host localhost --username postgres --dbname kpp_fms_test \
             --set ON_ERROR_STOP=1 \
-            --file supabase/migrations/202612020001_fix_receipt_stock_quantity_from_sounding.sql
+            --file supabase/migrations/20261202091819_fix_receipt_stock_quantity_from_sounding.sql
 
       - name: Verify receipt migration behavior
         env:

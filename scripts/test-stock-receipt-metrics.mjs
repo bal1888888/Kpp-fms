@@ -43,3 +43,23 @@ test('legacy History variance ignores stale saved loss and uses raw sounding rea
     loss:50
   });
 });
+
+test('stock ledger quantity for legacy and new DO receipts always follows raw MT sounding delta',()=>{
+  const legacy={
+    calculation_method:'RECEIPT_FLOWMETER_DO',
+    qty:16000,destination_measured_qty:16000,
+    destination_liter_before:2635,destination_liter_after:18623
+  };
+  const corrected={...legacy,qty:15988,destination_measured_qty:15988};
+  assert.equal(metrics.stockReceiptQty(legacy),15988);
+  assert.equal(metrics.stockReceiptQty(corrected),15988);
+});
+test('invalid DO sounding is rejected instead of falling back to old Flow Meter quantity',()=>{
+  assert.equal(metrics.stockReceiptQty({
+    calculation_method:'RECEIPT_FLOWMETER_DO',qty:16000,destination_measured_qty:16000,
+    destination_liter_before:1000,destination_liter_after:1000
+  }),null);
+});
+test('manual legacy receipt retains its measured quantity fallback',()=>{
+  assert.equal(metrics.stockReceiptQty({calculation_method:'MANUAL',qty:1200,destination_measured_qty:1199}),1199);
+});

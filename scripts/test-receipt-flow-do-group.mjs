@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const read=p=>fs.readFileSync(p,'utf8');
 const page=read('stock.html'),api=read('daily-loss.js');
-const migration=read('supabase/migrations/202612020001_fix_receipt_stock_quantity_from_sounding.sql');
+const migration=read('supabase/migrations/20261202091819_fix_receipt_stock_quantity_from_sounding.sql');
 test('receipt form requires shared DO reference and nominal qty with completion marker',()=>{
  for(const id of ['receiptReference','receiptDoQty','receiptDoFinal','receiptMeterStart','receiptMeterEnd'])assert.match(page,new RegExp('id="'+id+'"'));
  for(const v of ['10000','16000','24000'])assert.match(page,new RegExp('<option value="'+v+'">'));

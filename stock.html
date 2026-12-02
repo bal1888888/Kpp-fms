@@ -16,7 +16,7 @@ window.KPP_ACTIVE_PAGE="stock";
 <script src="tera-data_v1_aug2026.js"></script>
 <script src="transfer-audit.js"></script>
 <script src="sonding-average.js?v=20261018-physical-proof"></script>
-<script src="stock-receipt-metrics.js?v=20261202-receipt-metrics1"></script>
+<script src="stock-receipt-metrics.js?v=20261202-receipt-metrics3"></script>
 <script src="stock-drafts.js?v=20261101-draft-flow-fix1"></script>
 
 <style>
@@ -4463,7 +4463,7 @@ async function loadStock(){
     try{
     const [o,m,f,c]=await stockWithDeadline(Promise.all([
         db.from("stock_opening").select("storage,qty").eq("tanggal",tanggal).eq("shift",shift),
-        db.from("stock_movements").select("id,jam,jenis,qty,source_storage,destination_storage,source_measured_qty,destination_measured_qty,operator,document_reference,transporter,note").eq("tanggal",tanggal).eq("shift",shift).order("id",{ascending:true}),
+        db.from("stock_movements").select("id,jam,jenis,qty,source_storage,destination_storage,source_measured_qty,destination_measured_qty,destination_liter_before,destination_liter_after,calculation_method,operator,document_reference,transporter,note").eq("tanggal",tanggal).eq("shift",shift).order("id",{ascending:true}),
         db.from("fuel_history").select("id,tanggal,jam,shift,fuel_truck,wh,unit,fuel,operator,duplicate_of_id").eq("tanggal",tanggal).eq("shift",shift).is("duplicate_of_id",null),
         db.from("stock_closing").select("storage,actual_qty,sonding_height_cm,sonding_front_cm,sonding_rear_cm,sonding_final_cm,operator,note").eq("tanggal",tanggal).eq("shift",shift)
     ]),12000,"Memuat Stock");
@@ -4487,11 +4487,11 @@ async function loadStock(){
 
     (m.data||[]).forEach(row=>{
         if(row.jenis==="RECEIPT" && row.destination_storage in stock){
-            const receivedQty=
-                row.destination_measured_qty!==null && row.destination_measured_qty!==undefined
-                    ? n(row.destination_measured_qty)
-                    : n(row.qty);
-            stock[row.destination_storage]+=receivedQty;
+            const receivedQty=window.KPPReceiptMetrics?.stockReceiptQty(row);
+            if(receivedQty===null || receivedQty===undefined || !Number.isFinite(Number(receivedQty)) || Number(receivedQty)<=0){
+                throw new Error("Penerimaan ID "+row.id+" tidak dapat dihitung: sounding MT awal/akhir tidak valid. Stock tidak ditampilkan agar tidak salah.");
+            }
+            stock[row.destination_storage]+=n(receivedQty);
         }
 
         if(row.jenis==="TRANSFER"){
@@ -4646,10 +4646,10 @@ function renderStockReconciliation({tanggal,shift,openingRows,movementRows,fuelR
     if(!host)return;
 
     const openingTotal=(openingRows||[]).reduce((sum,row)=>sum+n(row.qty),0);
-    const receiptTotal=(movementRows||[])
-        .filter(row=>row.jenis==="RECEIPT")
-        .reduce((sum,row)=>sum+(row.destination_measured_qty!==null&&row.destination_measured_qty!==undefined
-            ?n(row.destination_measured_qty):n(row.qty)),0);
+    const receiptRows=(movementRows||[]).filter(row=>row.jenis==="RECEIPT");
+    const receiptValues=receiptRows.map(row=>window.KPPReceiptMetrics?.stockReceiptQty(row));
+    const receiptInvalid=receiptValues.some(value=>value===null||value===undefined||!Number.isFinite(Number(value))||Number(value)<=0);
+    const receiptTotal=receiptInvalid?null:receiptValues.reduce((sum,value)=>sum+n(value),0);
     const transferOut=(movementRows||[])
         .filter(row=>row.jenis==="TRANSFER")
         .reduce((sum,row)=>sum+(row.source_measured_qty!==null&&row.source_measured_qty!==undefined
@@ -4697,7 +4697,7 @@ function renderStockReconciliation({tanggal,shift,openingRows,movementRows,fuelR
       </div>
       <div class="stock-recon-grid">
         <div><small>OPENING</small><strong>${fmt(openingTotal)} L</strong></div>
-        <div><small>PENERIMAAN</small><strong>+${fmt(receiptTotal)} L</strong></div>
+        <div><small>PENERIMAAN</small><strong>${receiptInvalid?"Data tidak valid":"+"+fmt(receiptTotal)}</strong></div>
         <div><small>TRANSFER NET</small><strong>${fmt(transferIn-transferOut)} L</strong></div>
         <div><small>PEMAKAIAN</small><strong>-${fmt(fuelTotal)} L</strong></div>
         <div><small>HASIL SISTEM</small><strong>${missingOpening?"Belum lengkap":fmt(calculatedTotal)+" L"}</strong></div>
