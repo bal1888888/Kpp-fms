@@ -2240,7 +2240,10 @@ async function sendStockMovementSafe(payload){
                 const same=sameStockMovementPayload(pending.payload,payload);
                 const previous=await dispatchStockMovementRequest(pending);
                 if(previous.error)return previous;
-                return same?previous:{...previous,previousOnly:true};
+                const metadataMismatch=same &&
+                    pending.payload?.calculation_method==="RECEIPT_FLOWMETER_DO" &&
+                    !window.KPPReceiptMetrics?.sameReceiptMetadata(pending.payload,payload);
+                return same?{...previous,metadataMismatch}:{...previous,previousOnly:true};
             }
 
             pending={
@@ -5432,7 +5435,9 @@ async function saveReceipt(){
 
     document.getElementById("receiptStatus").textContent=
         error?"[GAGAL] "+error.message:
-            `[OK] Bongkar ${document_reference} tersimpan. Stock ${destination_storage} bertambah ${fmt(measurement.tankQty)} L menurut sounding/tera. Flowmeter ${fmt(measurement.transporterQty)} L tersimpan sebagai pembanding.`;
+            metadataMismatch
+                ? "[OK] Bukti fisik bongkaran ini sudah tersimpan. Perubahan Qty/Status DO tidak dikirim ulang agar tidak menggandakan stock. Gunakan History Stock > Revisi Status DO untuk perubahan status; koreksi Qty DO harus diverifikasi Admin/GL."
+                : `[OK] Bongkar ${document_reference} tersimpan. Stock ${destination_storage} bertambah ${fmt(measurement.tankQty)} L menurut sounding/tera. Flowmeter ${fmt(measurement.transporterQty)} L tersimpan sebagai pembanding.`;
 
     if(error){
         await finishStockSave(false,error.message);
@@ -5468,7 +5473,9 @@ async function saveReceipt(){
     // while the multi-table dashboard refreshes over a slow mine-site link.
     await finishStockSave(
         true,
-        "Penerimaan Solar DO "+document_reference+" tersimpan. Stock bertambah "+fmt(measurement.tankQty)+" menurut sounding/tera; Flow Meter "+fmt(measurement.transporterQty)+" sebagai pembanding; Receiving Variance "+fmt(measurement.loss)+"."
+        metadataMismatch
+            ? "Bukti fisik penerimaan sudah tercatat. Perubahan Qty/Status DO tidak dikirim ulang; lakukan revisi melalui History Stock/Admin GL."
+            : "Penerimaan Solar DO "+document_reference+" tersimpan. Stock bertambah "+fmt(measurement.tankQty)+" menurut sounding/tera; Flow Meter "+fmt(measurement.transporterQty)+" sebagai pembanding; Receiving Variance "+fmt(measurement.loss)+"."
     );
     void loadStock().catch(e=>console.warn("Refresh Stock sesudah penerimaan:",e));
     }finally{
