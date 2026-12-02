@@ -33,6 +33,59 @@ BEGIN
 END;
 $test$;
 
+-- Prove the production RPC stores sounding delta as stock and Flow Meter variance separately.
+SELECT set_config('test.uid','11111111-1111-4111-8111-111111111111',false);
+
+DO $test$
+DECLARE
+  v_payload jsonb := jsonb_build_object(
+    'operation_mode','LIVE','tanggal','2026-12-01','jam','10:00:00','shift',1,
+    'jenis','RECEIPT','destination_storage','MT01','operator','TEST GL',
+    'transporter','PT TEST','document_reference','NEW-DO-01',
+    'calculation_method','RECEIPT_FLOWMETER_DO',
+    'arrival_at','2026-12-01T10:00:00+07:00',
+    'meter_start_liter',1000,'meter_end_liter',10800,
+    'destination_height_before_cm',100,'destination_liter_before',1000,
+    'destination_height_after_cm',120,'destination_liter_after',10750,
+    'do_qty_liter',10000,'do_final',true,'tera_version','fixture-v1'
+  );
+  v_request_id uuid := '11111111-1111-4111-8111-111111111111';
+  v_response jsonb;
+  v_id bigint;
+  v_qty numeric;
+  v_destination numeric;
+  v_flow numeric;
+  v_variance numeric;
+  v_count integer;
+BEGIN
+  v_response := public.save_stock_receipt_do_safe(v_request_id,v_payload,'2026-12-01T03:00:00Z');
+  IF v_response->>'ok' IS DISTINCT FROM 'true' THEN
+    RAISE EXCEPTION 'Valid sounding-based receipt RPC failed: %',v_response;
+  END IF;
+  v_id := (v_response#>>'{data,movement_id}')::bigint;
+  SELECT qty,destination_measured_qty,transporter_measured_qty,measurement_loss_qty
+    INTO v_qty,v_destination,v_flow,v_variance
+  FROM public.stock_movements WHERE id=v_id;
+  IF v_qty IS DISTINCT FROM 9750::numeric
+     OR v_destination IS DISTINCT FROM 9750::numeric
+     OR v_flow IS DISTINCT FROM 9800::numeric
+     OR v_variance IS DISTINCT FROM 50::numeric THEN
+    RAISE EXCEPTION 'Expected stock=9750, flow=9800, variance=50; got stock %, destination %, flow %, variance %',
+      v_qty,v_destination,v_flow,v_variance;
+  END IF;
+  v_response := public.save_stock_receipt_do_safe(v_request_id,v_payload,'2026-12-01T03:00:00Z');
+  IF v_response->>'ok' IS DISTINCT FROM 'true'
+     OR v_response->>'replayed' IS DISTINCT FROM 'true' THEN
+    RAISE EXCEPTION 'Same request retry was not idempotent: %',v_response;
+  END IF;
+  SELECT count(*) INTO v_count FROM public.stock_movements
+  WHERE document_reference='NEW-DO-01' AND transporter='PT TEST';
+  IF v_count<>1 THEN
+    RAISE EXCEPTION 'Idempotent retry inserted % receipt rows instead of 1',v_count;
+  END IF;
+END;
+$test$;
+
 -- Attach the replaced guard function as production does, then exercise DO grouping.
 CREATE TRIGGER test_receipt_do_guard
 BEFORE INSERT OR UPDATE ON public.stock_movements
