@@ -15,8 +15,10 @@
   // DO is counted ONCE per transportir + reference, even when posted to several storages.
   // Supply signed variance: total actual flow - DO; positive is GAIN.
   function calculateSupplyDO(movements=[]){
-    const receipts=movements.filter(r=>r.jenis==='RECEIPT');
-    if(!receipts.length)return {status:'empty',qty:0,percent:null,note:'Tidak ada penerimaan'};
+    // Supply Loss requires DO baseline. Legacy receipt methods without DO
+    // metadata must not block valid DO groups or be guessed into the DO total.
+    const receipts=movements.filter(r=>r.jenis==='RECEIPT'&&r.calculation_method==='RECEIPT_FLOWMETER_DO');
+    if(!receipts.length)return {status:'empty',qty:0,percent:null,note:'Tidak ada penerimaan DO'};
     const groups=new Map();
     let invalid=0;
     for(const row of receipts){
@@ -25,7 +27,7 @@
       const transporter=code(row.transporter).replace(/[^A-Z0-9]/g,'');
       const doQty=number(row.do_qty_liter);
       const flow=number(row.transporter_measured_qty);
-      if(!document||!transporter||![10000,16000,24000].includes(doQty) || flow===null || flow<=0 || row.do_final==null || row.calculation_method!=='RECEIPT_FLOWMETER_DO'){
+      if(!document||!transporter||![10000,16000,24000].includes(doQty) || flow===null || flow<=0 || row.do_final==null){
         invalid++;
         continue;
       }
@@ -96,7 +98,18 @@
         balances.set(key,balances.get(key)+sign*qty);
       };
       for(const r of movements.filter(r=>shift(r.shift)===sh)){
-        if(r.jenis==='RECEIPT')change(r.destination_storage,number(r.destination_measured_qty??r.qty),1);
+        if(r.jenis==='RECEIPT'){
+          // DO receipts must add the physical MT sounding delta, including legacy
+          // rows whose stored destination_measured_qty still contains Flow Meter.
+          let receiptQty;
+          if(r.calculation_method==='RECEIPT_FLOWMETER_DO'){
+            const before=number(r.destination_liter_before),after=number(r.destination_liter_after);
+            receiptQty=before===null||after===null||after<=before?null:rounded(after-before);
+          }else{
+            receiptQty=number(r.destination_measured_qty??r.qty);
+          }
+          change(r.destination_storage,receiptQty,1);
+        }
         else if(r.jenis==='TRANSFER'){
           change(r.source_storage,number(r.source_measured_qty??r.qty),-1);
           change(r.destination_storage,number(r.destination_measured_qty??r.qty),1);
@@ -137,7 +150,7 @@
     const [openings,closings,movements]=await Promise.all([
       readDay(db,'stock_opening','id,tanggal,shift,storage,qty',date,endDate),
       readDay(db,'stock_closing','id,tanggal,shift,storage,actual_qty',date,endDate),
-      readDay(db,'stock_movements','id,tanggal,shift,jenis,qty,source_storage,destination_storage,source_measured_qty,destination_measured_qty,transporter_measured_qty,meter_start_liter,meter_end_liter,transporter,document_reference,do_qty_liter,do_final,calculation_method',date,endDate)
+      readDay(db,'stock_movements','id,tanggal,shift,jenis,qty,source_storage,destination_storage,source_measured_qty,destination_measured_qty,destination_liter_before,destination_liter_after,transporter_measured_qty,meter_start_liter,meter_end_liter,transporter,document_reference,do_qty_liter,do_final,calculation_method',date,endDate)
     ]);
     return {openings,closings,movements};
   }

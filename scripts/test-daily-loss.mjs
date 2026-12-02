@@ -10,7 +10,7 @@ const date='2026-10-23';
 function fixture(){return {date,master:[],
  openings:[{storage:'FT0073',shift:1,qty:410},{storage:'FT0073',shift:2,qty:1185}],
  closings:[{storage:'FT0073',shift:1,actual_qty:1185},{storage:'FT0073',shift:2,actual_qty:975}],
- movements:[{shift:1,jenis:'RECEIPT',destination_storage:'FT0073',transporter_measured_qty:1000,destination_measured_qty:990,qty:1000,transporter:'PT DKA',document_reference:'DO-22',do_qty_liter:10000,do_final:true,calculation_method:'RECEIPT_FLOWMETER_DO'}],
+ movements:[{shift:1,jenis:'RECEIPT',destination_storage:'FT0073',transporter_measured_qty:1000,destination_measured_qty:990,qty:1000,transporter:'PT DKA',document_reference:'DO-22',do_qty_liter:10000,do_final:true,destination_liter_before:0,destination_liter_after:990,calculation_method:'RECEIPT_FLOWMETER_DO'}],
  fuels:[{shift:'Shift 1',fuel_truck:'FT0073',fuel:200},{shift:'Shift 2',fuel_truck:'FT0073',fuel:200}]};}
 test('daily receipt loss and both-shift working loss have independent correct denominators',()=>{
  const r=api().calculate(fixture());
@@ -35,7 +35,7 @@ test('copy report keeps working total and breaks out shift 1 and shift 2 with in
 test('Supply signed gain is positive actual flow - DO and uses weighted DO denominator',()=>{
  const f=fixture();
  f.movements[0].transporter_measured_qty=10100;
- f.movements.push({shift:2,jenis:'RECEIPT',destination_storage:'FT0073',transporter_measured_qty:10050,destination_measured_qty:9030,qty:9030,transporter:'PT DKA',document_reference:'DO-23',do_qty_liter:10000,do_final:true,calculation_method:'RECEIPT_FLOWMETER_DO'});
+ f.movements.push({shift:2,jenis:'RECEIPT',destination_storage:'FT0073',transporter_measured_qty:10050,destination_measured_qty:9030,qty:9030,destination_liter_before:0,destination_liter_after:9030,transporter:'PT DKA',document_reference:'DO-23',do_qty_liter:10000,do_final:true,calculation_method:'RECEIPT_FLOWMETER_DO'});
  f.closings[1].actual_qty+=9060;
  const r=api().calculate(f);
  assert.equal(r.supply.qty,150);assert.equal(r.supply.percent,0.75);
@@ -120,7 +120,7 @@ function periodFixture(){
   first[key].forEach(r=>r.tanggal='2026-10-22');second[key].forEach(r=>r.tanggal='2026-10-23');
  }
  // Day 2: flow 9000 vs DO 10000; working shifts independently retain original fixture math.
- second.movements[0].transporter_measured_qty=9000;second.movements[0].destination_measured_qty=8970;second.movements[0].document_reference='DO-23';
+ second.movements[0].transporter_measured_qty=9000;second.movements[0].destination_measured_qty=8970;second.movements[0].destination_liter_after=8970;second.movements[0].document_reference='DO-23';
  second.fuels[0].fuel=800;second.fuels[1].fuel=100;
  second.closings[0].actual_qty=8560;second.openings[1].qty=8560;second.closings[1].actual_qty=8470;
  const result={startDate:'2026-10-22',endDate:'2026-10-23',master:[]};

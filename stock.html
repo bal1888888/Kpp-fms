@@ -16,6 +16,7 @@ window.KPP_ACTIVE_PAGE="stock";
 <script src="tera-data_v1_aug2026.js"></script>
 <script src="transfer-audit.js"></script>
 <script src="sonding-average.js?v=20261018-physical-proof"></script>
+<script src="stock-receipt-metrics.js?v=20261202-receipt-metrics1"></script>
 <script src="stock-drafts.js?v=20261101-draft-flow-fix1"></script>
 
 <style>
@@ -1856,7 +1857,7 @@ th{background:#f8fafc;color:#475569}
             <input type="number" id="receiptMeterEnd" min="0" step="0.1" inputmode="decimal" oninput="updateReceiptCalculation()" placeholder="Setelah bongkar">
         </div>
         <div>
-            <label>Qty Masuk Sistem (Flowmeter, Liter)</label>
+            <label>Qty Flowmeter (Audit, Liter)</label>
             <input type="number" id="receiptQty" class="auto-liter" readonly placeholder="Flowmeter akhir - awal">
         </div>
         <div>
@@ -1872,9 +1873,9 @@ th{background:#f8fafc;color:#475569}
             <input type="number" id="receiptTankQty" class="auto-liter" readonly placeholder="Liter sesudah - sebelum">
         </div>
         <div>
-            <label id="receiptLossLabel">Selisih Flow vs Sonding (audit saja)</label>
+            <label id="receiptLossLabel">Receiving Variance (Flow Meter - Sonding)</label>
             <input type="number" id="receiptLoss" class="auto-liter" readonly placeholder="Flow - Sonding">
-            <span class="field-hint">Tidak dipakai menghitung Supply Loss. Supply memakai total Flowmeter satu DO.</span>
+            <span class="field-hint">Tidak mengubah stok. Supply Loss dihitung terpisah: Qty DO dikurangi total Flow Meter dari seluruh bongkaran dengan PO/DO yang sama.</span>
         </div>
         <div>
             <label>Petugas Sonding (Akun Login)</label>
@@ -2189,6 +2190,10 @@ function clearPendingStockMovement(requestId){
 }
 
 function sameStockMovementPayload(left,right){
+    if(left?.calculation_method==="RECEIPT_FLOWMETER_DO" &&
+       right?.calculation_method==="RECEIPT_FLOWMETER_DO"){
+        return window.KPPReceiptMetrics?.samePhysicalReceipt(left,right)===true;
+    }
     return JSON.stringify(left)===JSON.stringify(right);
 }
 
@@ -2235,7 +2240,10 @@ async function sendStockMovementSafe(payload){
                 const same=sameStockMovementPayload(pending.payload,payload);
                 const previous=await dispatchStockMovementRequest(pending);
                 if(previous.error)return previous;
-                return same?previous:{...previous,previousOnly:true};
+                const metadataMismatch=same &&
+                    pending.payload?.calculation_method==="RECEIPT_FLOWMETER_DO" &&
+                    !window.KPPReceiptMetrics?.sameReceiptMetadata(pending.payload,payload);
+                return same?{...previous,metadataMismatch}:{...previous,previousOnly:true};
             }
 
             pending={
@@ -2920,8 +2928,8 @@ function receiptAuditLabel(value){
     if(value===null || value===undefined || value==="" || !Number.isFinite(Number(value)))return "-";
     const number=r1(value);
     const amount=Math.abs(number).toLocaleString("id-ID",{maximumFractionDigits:1})+" L";
-    if(number>0)return "LOSS "+amount;
-    if(number<0)return "GAIN/LEBIH "+amount;
+    if(number>0)return "FLOW > SONDING "+amount;
+    if(number<0)return "SONDING > FLOW "+amount;
     return "SESUAI 0 L";
 }
 
@@ -2929,8 +2937,8 @@ function receiptAuditReport(value){
     if(value===null || value===undefined || value==="" || !Number.isFinite(Number(value)))return "-";
     const number=r1(value);
     const amount=reportLiters(Math.abs(number));
-    if(number>0)return "LOSS "+amount;
-    if(number<0)return "GAIN/LEBIH "+amount;
+    if(number>0)return "FLOW > SONDING "+amount;
+    if(number<0)return "SONDING > FLOW "+amount;
     return "SESUAI (0 Liter)";
 }
 
@@ -3086,10 +3094,10 @@ function buildReceiptCopyReport(measurement=null,operatorOverride="",dateTimeOve
         `Flowmeter Akhir: ${reportLiters(data.meterEnd)}`,
         `Qty Menurut Transporter: ${reportLiters(data.transporterQty)}`,
         `Aktual Diterima ${destination}: ${reportLiters(data.tankQty)}`,
-        `Selisih Flowmeter - Sonding (audit): ${reportSignedLiters(data.loss)}`,
+        `Receiving Variance (Flow Meter - Sonding): ${reportSignedLiters(data.loss)}`,
         `Qty DO: ${reportLiters(Number(document.getElementById("receiptDoQty").value)||0)}`,
         `Status DO: ${document.getElementById("receiptDoFinal").value==="true"?"BONGKAR SELESAI":"BELUM SELESAI / LANJUT STORAGE LAIN"}`,
-        `Stock Bertambah: ${reportLiters(data.transporterQty)} (mengikuti Flowmeter)`
+        `Stock Bertambah: ${reportLiters(data.tankQty)} (mengikuti kenaikan sounding/tera)`
     ].join("\n");
 }
 
@@ -3445,7 +3453,7 @@ function updateReceiptCalculation(){
     document.getElementById("receiptTankAfterLabel").textContent=
         `Sonding ${destination} Sesudah Bongkar (CM)`;
     document.getElementById("receiptTankQtyLabel").textContent=
-        `Qty Sonding ${destination} (audit saja)`;
+        `Qty Masuk Stock ${destination} Menurut Tera (Liter)`;
     document.getElementById("receiptTankHeightBefore").placeholder=
         `Sonding awal ${destination}`;
     document.getElementById("receiptTankHeightAfter").placeholder=
@@ -3557,12 +3565,22 @@ function receiptHistoryQuantities(row){
         row.transporter_measured_qty!==null && row.transporter_measured_qty!==undefined
             ? n(row.transporter_measured_qty)
             : r1(n(row.meter_end_liter)-n(row.meter_start_liter));
-    const tankQty=
-        row.destination_measured_qty!==null && row.destination_measured_qty!==undefined
+    const isDoReceipt=row.calculation_method==="RECEIPT_FLOWMETER_DO";
+    const hasRawSounding=row.destination_liter_before!==null && row.destination_liter_before!==undefined
+        && row.destination_liter_after!==null && row.destination_liter_after!==undefined;
+    const soundingDelta=hasRawSounding
+        ? r1(n(row.destination_liter_after)-n(row.destination_liter_before))
+        : null;
+    // Historical DO receipts stored Flow Meter in destination_measured_qty.
+    // Read the raw before/after sounding for audit display without rewriting stock history.
+    const tankQty=isDoReceipt && hasRawSounding
+        ? soundingDelta
+        : row.destination_measured_qty!==null && row.destination_measured_qty!==undefined
             ? n(row.destination_measured_qty)
             : n(row.qty);
-    const loss=row.calculation_method==="RECEIPT_FLOWMETER_DO"?null:
-        row.measurement_loss_qty!==null && row.measurement_loss_qty!==undefined
+    const loss=isDoReceipt
+        ? r1(transporterQty-tankQty)
+        : row.measurement_loss_qty!==null && row.measurement_loss_qty!==undefined
             ? n(row.measurement_loss_qty)
             : r1(transporterQty-tankQty);
     return {transporterQty,tankQty,loss};
@@ -3665,7 +3683,7 @@ async function loadReceiptHistory(){
                     ? `<span class="ref-audit">Sonding ${esc(reportNumber(row.destination_height_before_cm))} -> ${esc(reportNumber(row.destination_height_after_cm))} cm</span>`
                     : ""}
             </td>
-            <td class="${loss>0?"diff-negative":loss<0?"diff-positive":"diff-zero"}">${row.calculation_method==="RECEIPT_FLOWMETER_DO"?"LIHAT SUPPLY PER DO":receiptAuditLabel(loss)}</td>
+            <td class="${loss>0?"diff-negative":loss<0?"diff-positive":"diff-zero"}">${receiptAuditLabel(loss)}</td>
             <td>${esc(row.operator||"-")}</td>
             <td>${
                 isStockEditor() && row.calculation_method!=="RECEIPT_FLOWMETER_DO"
@@ -5378,7 +5396,7 @@ async function saveReceipt(){
     // LOCK dilakukan sebelum request dikirim supaya double click/spam tidak bisa membuat insert kedua.
     if(!beginStockSave("Menyimpan Penerimaan Solar..."))return;
 
-    const {error,previousOnly}=await sendStockMovementSafe({
+    const {error,previousOnly,metadataMismatch}=await sendStockMovementSafe({
         tanggal,
         jam:arrivalTime,
         arrival_at:new Date(`${tanggal}T${arrivalTime}+07:00`).toISOString(),
@@ -5387,7 +5405,7 @@ async function saveReceipt(){
         operation_mode:"LIVE",
         source_storage:null,
         destination_storage,
-        qty:measurement.transporterQty,
+        qty:measurement.tankQty,
         do_qty_liter,
         do_final,
         operator,
@@ -5402,8 +5420,8 @@ async function saveReceipt(){
         destination_liter_before:measurement.tankBefore.liters,
         destination_height_after_cm:measurement.tankAfter.matchedHeightCm,
         destination_liter_after:measurement.tankAfter.liters,
-        destination_measured_qty:measurement.transporterQty,
-        measurement_loss_qty:null,
+        destination_measured_qty:measurement.tankQty,
+        measurement_loss_qty:measurement.loss,
         tera_version:TERA.version
     });
 
@@ -5417,7 +5435,9 @@ async function saveReceipt(){
 
     document.getElementById("receiptStatus").textContent=
         error?"[GAGAL] "+error.message:
-            `[OK] Bongkar ${document_reference} tersimpan. Stock ${destination_storage} bertambah ${fmt(measurement.transporterQty)} L dari Flowmeter.`;
+            metadataMismatch
+                ? "[OK] Bukti fisik bongkaran ini sudah tersimpan. Perubahan Qty/Status DO tidak dikirim ulang agar tidak menggandakan stock. Gunakan History Stock > Revisi Status DO untuk perubahan status; koreksi Qty DO harus diverifikasi Admin/GL."
+                : `[OK] Bongkar ${document_reference} tersimpan. Stock ${destination_storage} bertambah ${fmt(measurement.tankQty)} L menurut sounding/tera. Flowmeter ${fmt(measurement.transporterQty)} L tersimpan sebagai pembanding.`;
 
     if(error){
         await finishStockSave(false,error.message);
@@ -5436,7 +5456,7 @@ async function saveReceipt(){
     ["receiptTankHeightBefore","receiptTankHeightAfter"].forEach(id=>{
         document.getElementById(id).dispatchEvent(new Event("kpp-clear-paired-sounding"));
     });
-    if(do_final){
+    if(do_final||metadataMismatch){
         document.getElementById("receiptReference").value="";
         document.getElementById("receiptDoQty").value="";
     }else{
@@ -5453,7 +5473,9 @@ async function saveReceipt(){
     // while the multi-table dashboard refreshes over a slow mine-site link.
     await finishStockSave(
         true,
-        "Penerimaan Solar DO "+document_reference+" tersimpan dengan Qty Flowmeter."
+        metadataMismatch
+            ? "Bukti fisik penerimaan sudah tercatat. Perubahan Qty/Status DO tidak dikirim ulang; lakukan revisi melalui History Stock/Admin GL."
+            : "Penerimaan Solar DO "+document_reference+" tersimpan. Stock bertambah "+fmt(measurement.tankQty)+" menurut sounding/tera; Flow Meter "+fmt(measurement.transporterQty)+" sebagai pembanding; Receiving Variance "+fmt(measurement.loss)+"."
     );
     void loadStock().catch(e=>console.warn("Refresh Stock sesudah penerimaan:",e));
     }finally{
