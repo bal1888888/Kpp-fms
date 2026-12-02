@@ -44,7 +44,7 @@ INSERT INTO public.stock_movements(
   destination_liter_before,destination_liter_after,destination_measured_qty,
   measurement_loss_qty,do_qty_liter,do_final
 ) VALUES (
-  '2026-12-02',1,'RECEIPT','MT01',800,'PT. DKA','DKA-TEST-001',
+  '2026-12-02',1,'RECEIPT','MT01',800,'PT. DKA','DKA TEST 001',
   'RECEIPT_FLOWMETER_DO',0,1000,1000,100,900,800,200,10000,false
 );
 
@@ -69,7 +69,7 @@ BEGIN
       destination_liter_before,destination_liter_after,destination_measured_qty,
       measurement_loss_qty,do_qty_liter,do_final
     ) VALUES (
-      '2026-12-02',1,'RECEIPT','MT01',800,'PT DKA','DKA-TEST-001',
+      '2026-12-02',1,'RECEIPT','MT01',800,'PT DKA','DKA TEST 001',
       'RECEIPT_FLOWMETER_DO',2000,3000,1000,1700,2500,800,200,10000,false
     );
   EXCEPTION WHEN raise_exception THEN
