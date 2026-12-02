@@ -32,6 +32,7 @@ test('new RPC is backward compatible and server computes authoritative sounding 
 });
 test('supply grouping does not reuse sounding difference or multiply DO by two destination posts',()=>{
  assert.match(api,/function calculateSupplyDO/);
+ assert.match(api,/r\.jenis==='RECEIPT'&&r\.calculation_method==='RECEIPT_FLOWMETER_DO'/);
  assert.match(api,/const key=transporter\+'\|'\+document/);
  assert.match(api,/group\.flow\+=flow/);
  assert.match(api,/group\.final\+\+/);
