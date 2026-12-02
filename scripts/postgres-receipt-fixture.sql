@@ -2,6 +2,7 @@
 -- This schema contains only the objects touched by the migration's SQL paths.
 CREATE SCHEMA auth;
 CREATE SCHEMA private;
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 CREATE OR REPLACE FUNCTION auth.uid()
 RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT NULL::uuid $$;
