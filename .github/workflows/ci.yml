@@ -34,3 +34,54 @@ jobs:
 
       - name: Run static checks
         run: npm run check
+
+  postgres-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: kpp_fms_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d kpp_fms_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Create disposable schema fixture
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host localhost --username postgres --dbname kpp_fms_test \
+            --set ON_ERROR_STOP=1 \
+            --file scripts/postgres-receipt-fixture.sql
+
+      - name: Apply migration to disposable PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host localhost --username postgres --dbname kpp_fms_test \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/migrations/202612020001_fix_receipt_stock_quantity_from_sounding.sql
+
+      - name: Verify receipt migration behavior
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host localhost --username postgres --dbname kpp_fms_test \
+            --set ON_ERROR_STOP=1 \
+            --file scripts/postgres-receipt-assertions.sql
