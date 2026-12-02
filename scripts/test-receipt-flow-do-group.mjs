@@ -43,3 +43,22 @@ test('supply grouping does not reuse sounding difference or multiply DO by two d
  assert.match(api,/sign:'actual-minus-do'/);
  assert.match(api,/supply:calculateSupplyDO\(movements\.filter/);
 });
+
+test('working loss uses raw MT sounding delta for legacy DO receipts',async()=>{
+ await import('../daily-loss.js');
+ const result=globalThis.KPPDailyLoss.calculate({
+  date:'2026-12-01',
+  openings:[{tanggal:'2026-12-01',shift:1,storage:'MT01',qty:1000}],
+  closings:[{tanggal:'2026-12-01',shift:1,storage:'MT01',actual_qty:1100}],
+  movements:[{
+   id:1,tanggal:'2026-12-01',shift:1,jenis:'RECEIPT',
+   destination_storage:'MT01',qty:1000,destination_measured_qty:1000,
+   destination_liter_before:100,destination_liter_after:150,
+   calculation_method:'RECEIPT_FLOWMETER_DO'
+  }],
+  fuels:[],
+  master:[{code:'MT01',active:true}]
+ });
+ assert.equal(result.workingByShift[1].status,'complete');
+ assert.equal(result.workingByShift[1].qty,-50);
+});
