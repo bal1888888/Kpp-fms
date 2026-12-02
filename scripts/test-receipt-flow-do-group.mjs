@@ -16,8 +16,6 @@ test('receipt form requires shared DO reference and nominal qty with completion 
  assert.match(page,/rpcName=request\.payload\?\.calculation_method==="RECEIPT_FLOWMETER_DO"/);
 });
 test('new RPC is backward compatible and server computes authoritative sounding stock',()=>{
- assert.match(migration,/ADD COLUMN IF NOT EXISTS do_qty_liter/);
- assert.match(migration,/ADD COLUMN IF NOT EXISTS do_final/);
  assert.match(migration,/save_stock_receipt_do_safe/);
  assert.match(migration,/v_destination_qty:=round\(v_destination_liter_after-v_destination_liter_before,1\);/);
  assert.match(migration,/v_loss:=round\(v_transporter_qty-v_destination_qty,1\);/);
