@@ -22,6 +22,14 @@ BEGIN
   IF v_qty IS NOT NULL THEN
     RAISE EXCEPTION 'Incomplete legacy DO sounding must return NULL, got %',v_qty;
   END IF;
+  -- Exercise PL/pgSQL compilation of the receipt RPC without authorizing a write.
+  IF (public.save_stock_receipt_do_safe(
+        '00000000-0000-0000-0000-000000000001'::uuid,
+        '{}'::jsonb,
+        now()
+      )->>'code') IS DISTINCT FROM '42501' THEN
+    RAISE EXCEPTION 'Receipt RPC should compile and reject the unauthenticated fixture caller';
+  END IF;
 END;
 $test$;
 
