@@ -487,6 +487,7 @@ BEGIN
     WHERE prior_receipt.jenis='RECEIPT' AND prior_receipt.do_qty_liter IS NOT NULL
       AND regexp_replace(upper(trim(coalesce(prior_receipt.transporter,''))),'[^A-Z0-9]','','g')=v_transporter
       AND regexp_replace(upper(trim(coalesce(prior_receipt.document_reference,''))),'[[:space:]]+','','g')=v_document
+      AND prior_receipt.id IS DISTINCT FROM new.id
       AND (prior_receipt.do_qty_liter IS DISTINCT FROM new.do_qty_liter OR prior_receipt.do_final IS TRUE)
   ) THEN
     RAISE EXCEPTION 'DO % sudah selesai atau Qty DO berbeda. Periksa History Penerimaan.',new.document_reference;
