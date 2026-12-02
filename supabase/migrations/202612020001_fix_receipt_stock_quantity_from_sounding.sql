@@ -264,3 +264,102 @@ exception when others then
 end;
 $function$
 
+-- Keep legacy rows readable, but enforce the corrected measurement model on
+-- every new DO receipt. Legacy rows are identified by NULL measurement_loss_qty;
+-- they remain untouched for a separately approved historical reconciliation.
+ALTER TABLE public.stock_movements
+  DROP CONSTRAINT IF EXISTS stock_receipt_do_qty_valid;
+
+ALTER TABLE public.stock_movements
+  ADD CONSTRAINT stock_receipt_do_qty_valid CHECK (
+    calculation_method IS DISTINCT FROM 'RECEIPT_FLOWMETER_DO'
+    OR (
+      jenis = 'RECEIPT'
+      AND do_qty_liter IS NOT NULL
+      AND do_qty_liter IN (10000,16000,24000)
+      AND do_final IS NOT NULL
+      AND NULLIF(TRIM(document_reference), '') IS NOT NULL
+      AND transporter_measured_qty IS NOT NULL
+      AND transporter_measured_qty > 0
+      AND destination_measured_qty IS NOT NULL
+      AND (
+        (
+          measurement_loss_qty IS NULL
+          AND qty = transporter_measured_qty
+          AND destination_measured_qty = transporter_measured_qty
+        )
+        OR
+        (
+          measurement_loss_qty IS NOT NULL
+          AND meter_start_liter IS NOT NULL
+          AND meter_end_liter IS NOT NULL
+          AND destination_liter_before IS NOT NULL
+          AND destination_liter_after IS NOT NULL
+          AND transporter_measured_qty = round(meter_end_liter - meter_start_liter, 1)
+          AND destination_measured_qty = round(destination_liter_after - destination_liter_before, 1)
+          AND qty = destination_measured_qty
+          AND measurement_loss_qty = round(transporter_measured_qty - destination_measured_qty, 1)
+        )
+      )
+    )
+  ) NOT VALID;
+
+-- The old guard forced stock quantity to equal Flow Meter. Replace that rule:
+-- stock quantity must follow MT sounding, while Flow Meter remains an audit
+-- comparator. Keep the existing PO/DO grouping and final-unload protections.
+CREATE OR REPLACE FUNCTION private.kpp_guard_receipt_do_group()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_transporter text;
+  v_document text;
+BEGIN
+  IF new.calculation_method IS DISTINCT FROM 'RECEIPT_FLOWMETER_DO' THEN
+    RETURN new;
+  END IF;
+
+  v_transporter := regexp_replace(upper(trim(coalesce(new.transporter,''))),'[^A-Z0-9]','','g');
+  v_document := regexp_replace(upper(trim(coalesce(new.document_reference,''))),'[[:space:]]+','','g');
+
+  IF new.jenis IS DISTINCT FROM 'RECEIPT'
+     OR v_transporter=''
+     OR v_document=''
+     OR new.do_qty_liter NOT IN (10000,16000,24000)
+     OR new.do_final IS NULL THEN
+    RAISE EXCEPTION 'Transportir, Nomor DO unik, Qty DO dan status bongkaran terakhir wajib diisi.';
+  END IF;
+
+  IF new.meter_start_liter IS NULL
+     OR new.meter_end_liter IS NULL
+     OR new.destination_liter_before IS NULL
+     OR new.destination_liter_after IS NULL
+     OR new.transporter_measured_qty IS NULL
+     OR new.destination_measured_qty IS NULL
+     OR new.measurement_loss_qty IS NULL
+     OR new.meter_end_liter <= new.meter_start_liter
+     OR new.destination_liter_after <= new.destination_liter_before
+     OR new.transporter_measured_qty IS DISTINCT FROM round(new.meter_end_liter - new.meter_start_liter, 1)
+     OR new.destination_measured_qty IS DISTINCT FROM round(new.destination_liter_after - new.destination_liter_before, 1)
+     OR new.qty IS DISTINCT FROM new.destination_measured_qty
+     OR new.measurement_loss_qty IS DISTINCT FROM round(new.transporter_measured_qty - new.destination_measured_qty, 1) THEN
+    RAISE EXCEPTION 'Qty stock wajib mengikuti kenaikan sounding MT. Flow Meter hanya pembanding; Receiving Variance = Flow Meter - sounding.';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtextextended('kpp-do:'||v_transporter||':'||v_document,0));
+
+  IF EXISTS (
+    SELECT 1 FROM public.stock_movements AS prior_receipt
+    WHERE prior_receipt.jenis='RECEIPT' AND prior_receipt.do_qty_liter IS NOT NULL
+      AND regexp_replace(upper(trim(coalesce(prior_receipt.transporter,''))),'[^A-Z0-9]','','g')=v_transporter
+      AND regexp_replace(upper(trim(coalesce(prior_receipt.document_reference,''))),'[[:space:]]+','','g')=v_document
+      AND (prior_receipt.do_qty_liter IS DISTINCT FROM new.do_qty_liter OR prior_receipt.do_final IS TRUE)
+  ) THEN
+    RAISE EXCEPTION 'DO % sudah selesai atau Qty DO berbeda. Periksa History Penerimaan.',new.document_reference;
+  END IF;
+
+  RETURN new;
+END;
+$function$;
