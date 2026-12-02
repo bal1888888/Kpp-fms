@@ -371,7 +371,7 @@ exception when others then
   get stacked diagnostics v_state=returned_sqlstate,v_message=message_text;
   return jsonb_build_object('ok',false,'code',v_state,'message',v_message);
 end;
-$function$
+$function$;
 
 -- Keep legacy rows readable, but enforce the corrected measurement model on
 -- every new DO receipt. Legacy rows are identified by NULL measurement_loss_qty;
