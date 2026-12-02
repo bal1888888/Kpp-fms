@@ -3557,12 +3557,22 @@ function receiptHistoryQuantities(row){
         row.transporter_measured_qty!==null && row.transporter_measured_qty!==undefined
             ? n(row.transporter_measured_qty)
             : r1(n(row.meter_end_liter)-n(row.meter_start_liter));
-    const tankQty=
-        row.destination_measured_qty!==null && row.destination_measured_qty!==undefined
+    const isDoReceipt=row.calculation_method==="RECEIPT_FLOWMETER_DO";
+    const hasRawSounding=row.destination_liter_before!==null && row.destination_liter_before!==undefined
+        && row.destination_liter_after!==null && row.destination_liter_after!==undefined;
+    const soundingDelta=hasRawSounding
+        ? r1(n(row.destination_liter_after)-n(row.destination_liter_before))
+        : null;
+    // Historical DO receipts stored Flow Meter in destination_measured_qty.
+    // Read the raw before/after sounding for audit display without rewriting stock history.
+    const tankQty=isDoReceipt && hasRawSounding
+        ? soundingDelta
+        : row.destination_measured_qty!==null && row.destination_measured_qty!==undefined
             ? n(row.destination_measured_qty)
             : n(row.qty);
-    const loss=row.calculation_method==="RECEIPT_FLOWMETER_DO"?null:
-        row.measurement_loss_qty!==null && row.measurement_loss_qty!==undefined
+    const loss=isDoReceipt
+        ? r1(transporterQty-tankQty)
+        : row.measurement_loss_qty!==null && row.measurement_loss_qty!==undefined
             ? n(row.measurement_loss_qty)
             : r1(transporterQty-tankQty);
     return {transporterQty,tankQty,loss};
@@ -3665,7 +3675,7 @@ async function loadReceiptHistory(){
                     ? `<span class="ref-audit">Sonding ${esc(reportNumber(row.destination_height_before_cm))} -> ${esc(reportNumber(row.destination_height_after_cm))} cm</span>`
                     : ""}
             </td>
-            <td class="${loss>0?"diff-negative":loss<0?"diff-positive":"diff-zero"}">${row.calculation_method==="RECEIPT_FLOWMETER_DO"?"LIHAT SUPPLY PER DO":receiptAuditLabel(loss)}</td>
+            <td class="${loss>0?"diff-negative":loss<0?"diff-positive":"diff-zero"}">${receiptAuditLabel(loss)}</td>
             <td>${esc(row.operator||"-")}</td>
             <td>${
                 isStockEditor() && row.calculation_method!=="RECEIPT_FLOWMETER_DO"
