@@ -27,5 +27,21 @@
     return Number(left?.do_qty_liter)===Number(right?.do_qty_liter) &&
       left?.do_final===right?.do_final;
   }
-  root.KPPReceiptMetrics={calculate,samePhysicalReceipt,sameReceiptMetadata};
+  function historyReceiptMetrics(row){
+    const flow=finite(row?.transporter_measured_qty)
+      ? Number(row.transporter_measured_qty)
+      : (finite(row?.meter_start_liter)&&finite(row?.meter_end_liter)
+          ? round1(Number(row.meter_end_liter)-Number(row.meter_start_liter)) : null);
+    const before=finite(row?.destination_liter_before)?Number(row.destination_liter_before):null;
+    const after=finite(row?.destination_liter_after)?Number(row.destination_liter_after):null;
+    const sounding=before!==null&&after!==null&&after>before?round1(after-before):null;
+    return {
+      transporter:flow,
+      destination:sounding,
+      // Always derive historical DO variance from raw physical readings.
+      // measurement_loss_qty may contain a legacy Flow-vs-old-qty result.
+      loss:flow===null||sounding===null?null:round1(flow-sounding)
+    };
+  }
+  root.KPPReceiptMetrics={calculate,samePhysicalReceipt,sameReceiptMetadata,historyReceiptMetrics};
 })(typeof window!=='undefined'?window:globalThis);
