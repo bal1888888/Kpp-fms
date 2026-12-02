@@ -4,7 +4,7 @@
   const round1=value=>Math.round((value+Number.EPSILON)*10)/10;
   const finite=value=>value!==null&&value!==undefined&&String(value).trim()!==''&&Number.isFinite(Number(value));
   const normalizeTransporter=value=>String(value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
-  const normalizeDocument=value=>String(value||'').trim().toUpperCase().replace(/\\s+/g,'');
+  const normalizeDocument=value=>String(value||'').trim().toUpperCase().replace(/\s+/g,'');
   function calculate({meterStart,meterEnd,soundingBefore,soundingAfter}){
     if(![meterStart,meterEnd,soundingBefore,soundingAfter].every(finite))return null;
     const start=Number(meterStart),end=Number(meterEnd),before=Number(soundingBefore),after=Number(soundingAfter);
