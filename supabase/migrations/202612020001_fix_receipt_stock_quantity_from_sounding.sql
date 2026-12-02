@@ -191,7 +191,7 @@ begin
     -- determines the quantity added to stock; DO is the supply-loss benchmark.
     v_transporter_qty:=round(v_meter_end-v_meter_start,1);
     v_destination_qty:=round(v_destination_liter_after-v_destination_liter_before,1);
-    v_loss:=round(v_do_qty-v_transporter_qty,1);
+    v_loss:=round(v_transporter_qty-v_destination_qty,1);
     if v_transporter_qty<=0 or v_destination_qty<=0 then raise exception 'Qty penerimaan hasil pengukuran harus lebih besar dari 0.'; end if;
 
     if v_mode='LIVE' and v_destination_qty > coalesce((select s.nominal_capacity_liter from public.storage_master s where s.code=v_destination), 999999999) then
