@@ -25,3 +25,21 @@ test('legacy pending DO retry matches same physical receipt despite old derived 
   assert.equal(metrics.sameReceiptMetadata(legacy,{...corrected,do_final:true}),false);
   assert.equal(metrics.sameReceiptMetadata(legacy,corrected),true);
 });
+
+test('legacy History variance ignores stale saved loss and uses raw sounding readings',()=>{
+  const legacyRow={
+    calculation_method:'RECEIPT_FLOWMETER_DO',
+    meter_start_liter:1000,
+    meter_end_liter:10800,
+    transporter_measured_qty:9800,
+    destination_measured_qty:9800,
+    destination_liter_before:1000,
+    destination_liter_after:10750,
+    measurement_loss_qty:0
+  };
+  assert.deepEqual(metrics.historyReceiptMetrics(legacyRow),{
+    transporter:9800,
+    destination:9750,
+    loss:50
+  });
+});
