@@ -5396,7 +5396,7 @@ async function saveReceipt(){
     // LOCK dilakukan sebelum request dikirim supaya double click/spam tidak bisa membuat insert kedua.
     if(!beginStockSave("Menyimpan Penerimaan Solar..."))return;
 
-    const {error,previousOnly}=await sendStockMovementSafe({
+    const {error,previousOnly,metadataMismatch}=await sendStockMovementSafe({
         tanggal,
         jam:arrivalTime,
         arrival_at:new Date(`${tanggal}T${arrivalTime}+07:00`).toISOString(),
@@ -5456,7 +5456,7 @@ async function saveReceipt(){
     ["receiptTankHeightBefore","receiptTankHeightAfter"].forEach(id=>{
         document.getElementById(id).dispatchEvent(new Event("kpp-clear-paired-sounding"));
     });
-    if(do_final){
+    if(do_final||metadataMismatch){
         document.getElementById("receiptReference").value="";
         document.getElementById("receiptDoQty").value="";
     }else{
