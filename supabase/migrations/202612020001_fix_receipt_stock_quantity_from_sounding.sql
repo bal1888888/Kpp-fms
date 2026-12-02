@@ -460,6 +460,28 @@ BEGIN
 
   PERFORM pg_advisory_xact_lock(hashtextextended('kpp-do:'||v_transporter||':'||v_document,0));
 
+  -- Protect against a second request ID being generated for the exact same
+  -- physical unload after an ambiguous retry or client-version change.
+  IF TG_OP='INSERT' AND EXISTS (
+    SELECT 1 FROM public.stock_movements AS duplicate_receipt
+    WHERE duplicate_receipt.jenis='RECEIPT'
+      AND duplicate_receipt.calculation_method='RECEIPT_FLOWMETER_DO'
+      AND duplicate_receipt.tanggal IS NOT DISTINCT FROM new.tanggal
+      AND duplicate_receipt.shift IS NOT DISTINCT FROM new.shift
+      AND upper(trim(coalesce(duplicate_receipt.destination_storage,'')))=
+          upper(trim(coalesce(new.destination_storage,'')))
+      AND regexp_replace(upper(trim(coalesce(duplicate_receipt.transporter,''))),'[^A-Z0-9]','','g')=v_transporter
+      AND regexp_replace(upper(trim(coalesce(duplicate_receipt.document_reference,''))),'[[:space:]]+','','g')=v_document
+      AND duplicate_receipt.meter_start_liter IS NOT DISTINCT FROM new.meter_start_liter
+      AND duplicate_receipt.meter_end_liter IS NOT DISTINCT FROM new.meter_end_liter
+      AND duplicate_receipt.destination_liter_before IS NOT DISTINCT FROM new.destination_liter_before
+      AND duplicate_receipt.destination_liter_after IS NOT DISTINCT FROM new.destination_liter_after
+      AND duplicate_receipt.destination_height_before_cm IS NOT DISTINCT FROM new.destination_height_before_cm
+      AND duplicate_receipt.destination_height_after_cm IS NOT DISTINCT FROM new.destination_height_after_cm
+  ) THEN
+    RAISE EXCEPTION 'Bukti pengukuran bongkaran ini sudah tercatat. Periksa History Penerimaan sebelum mengirim ulang.';
+  END IF;
+
   IF EXISTS (
     SELECT 1 FROM public.stock_movements AS prior_receipt
     WHERE prior_receipt.jenis='RECEIPT' AND prior_receipt.do_qty_liter IS NOT NULL
