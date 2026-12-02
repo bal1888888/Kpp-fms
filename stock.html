@@ -2807,7 +2807,7 @@ async function saveMovementEdit(){
             destination_liter_after:null,
             source_measured_qty:null,
             destination_measured_qty:null,
-            measurement_loss_qty:measurement.loss,
+            measurement_loss_qty:null,
             tera_version:null
         })
         .eq("id",id);
@@ -5403,7 +5403,7 @@ async function saveReceipt(){
         destination_height_after_cm:measurement.tankAfter.matchedHeightCm,
         destination_liter_after:measurement.tankAfter.liters,
         destination_measured_qty:measurement.tankQty,
-        measurement_loss_qty:null,
+        measurement_loss_qty:measurement.loss,
         tera_version:TERA.version
     });
 
