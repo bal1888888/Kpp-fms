@@ -15,8 +15,10 @@
   // DO is counted ONCE per transportir + reference, even when posted to several storages.
   // Supply signed variance: total actual flow - DO; positive is GAIN.
   function calculateSupplyDO(movements=[]){
-    const receipts=movements.filter(r=>r.jenis==='RECEIPT');
-    if(!receipts.length)return {status:'empty',qty:0,percent:null,note:'Tidak ada penerimaan'};
+    // Supply Loss requires DO baseline. Legacy receipt methods without DO
+    // metadata must not block valid DO groups or be guessed into the DO total.
+    const receipts=movements.filter(r=>r.jenis==='RECEIPT'&&r.calculation_method==='RECEIPT_FLOWMETER_DO');
+    if(!receipts.length)return {status:'empty',qty:0,percent:null,note:'Tidak ada penerimaan DO'};
     const groups=new Map();
     let invalid=0;
     for(const row of receipts){
@@ -25,7 +27,7 @@
       const transporter=code(row.transporter).replace(/[^A-Z0-9]/g,'');
       const doQty=number(row.do_qty_liter);
       const flow=number(row.transporter_measured_qty);
-      if(!document||!transporter||![10000,16000,24000].includes(doQty) || flow===null || flow<=0 || row.do_final==null || row.calculation_method!=='RECEIPT_FLOWMETER_DO'){
+      if(!document||!transporter||![10000,16000,24000].includes(doQty) || flow===null || flow<=0 || row.do_final==null){
         invalid++;
         continue;
       }
