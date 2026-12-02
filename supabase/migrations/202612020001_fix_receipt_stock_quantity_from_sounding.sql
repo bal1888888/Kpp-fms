@@ -89,7 +89,7 @@ begin
   v_shift := nullif(trim(coalesce(p_payload->>'shift','')), '')::integer;
   v_jenis := upper(trim(coalesce(p_payload->>'jenis','')));
   v_do_qty := nullif(trim(coalesce(p_payload->>'do_qty_liter','')),'')::numeric;
-  v_do_final := coalesce(nullif(trim(coalesce(p_payload->>'do_final','')),'')::boolean,false);
+  v_do_final := nullif(trim(coalesce(p_payload->>'do_final','')),'')::boolean;
   v_source := nullif(upper(trim(coalesce(p_payload->>'source_storage',''))), '');
   v_destination := nullif(upper(trim(coalesce(p_payload->>'destination_storage',''))), '');
   v_operator := nullif(trim(coalesce(p_payload->>'operator','')), '');
@@ -184,7 +184,7 @@ begin
        or v_destination_liter_after<=v_destination_liter_before then
       raise exception 'Urutan flowmeter atau sonding penerimaan tidak valid.';
     end if;
-    if v_document_reference is null or v_do_qty not in (10000,16000,24000) then
+    if v_document_reference is null or v_do_qty is null or v_do_qty not in (10000,16000,24000) or v_do_final is null then
       raise exception 'Nomor DO unik dan Qty DO (10.000/16.000/24.000 L) wajib diisi.';
     end if;
     -- Flow meter is an audit/comparison measurement only. Physical MT sounding
