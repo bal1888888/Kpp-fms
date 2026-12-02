@@ -19,9 +19,13 @@
     if(normalizeDocument(left.document_reference)!==normalizeDocument(right.document_reference))return false;
     const strings=['tanggal','jenis','destination_storage'];
     if(strings.some(key=>String(left[key]??'').trim().toUpperCase()!==String(right[key]??'').trim().toUpperCase()))return false;
-    const numbers=['shift','meter_start_liter','meter_end_liter','destination_height_before_cm','destination_liter_before','destination_height_after_cm','destination_liter_after','do_qty_liter'];
+    const numbers=['shift','meter_start_liter','meter_end_liter','destination_height_before_cm','destination_liter_before','destination_height_after_cm','destination_liter_after'];
     if(numbers.some(key=>!finite(left[key])||!finite(right[key])||Number(left[key])!==Number(right[key])))return false;
-    return left.do_final===right.do_final;
+    return true;
   }
-  root.KPPReceiptMetrics={calculate,samePhysicalReceipt};
+  function sameReceiptMetadata(left,right){
+    return Number(left?.do_qty_liter)===Number(right?.do_qty_liter) &&
+      left?.do_final===right?.do_final;
+  }
+  root.KPPReceiptMetrics={calculate,samePhysicalReceipt,sameReceiptMetadata};
 })(typeof window!=='undefined'?window:globalThis);
