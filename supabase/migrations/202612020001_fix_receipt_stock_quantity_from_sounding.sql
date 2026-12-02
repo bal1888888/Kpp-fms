@@ -1,3 +1,95 @@
+-- Keep LIVE stock checks aligned with the corrected receipt ledger.
+-- Legacy DO rows use their raw MT sounding delta; incomplete legacy readings
+-- make the balance unavailable instead of silently falling back to Flow Meter.
+CREATE OR REPLACE FUNCTION private.kpp_stock_system_qty(p_tanggal date, p_shift integer, p_storage text)
+RETURNS numeric
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $stock$
+DECLARE
+  v_storage text := upper(trim(coalesce(p_storage,'')));
+  v_opening numeric;
+  v_receipt_in numeric := 0;
+  v_transfer_in numeric := 0;
+  v_transfer_out numeric := 0;
+  v_fuel_out numeric := 0;
+BEGIN
+  IF p_tanggal IS NULL OR p_shift NOT IN (1,2) OR v_storage='' THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT o.qty INTO v_opening
+  FROM public.stock_opening o
+  WHERE o.tanggal=p_tanggal AND o.shift=p_shift AND upper(trim(o.storage))=v_storage
+  LIMIT 1;
+
+  IF v_opening IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.stock_movements m
+    WHERE m.tanggal=p_tanggal AND m.shift=p_shift
+      AND m.jenis='RECEIPT'
+      AND upper(trim(coalesce(m.destination_storage,'')))=v_storage
+      AND m.calculation_method='RECEIPT_FLOWMETER_DO'
+      AND (
+        m.destination_liter_before IS NULL
+        OR m.destination_liter_after IS NULL
+        OR m.destination_liter_before IN ('NaN'::numeric,'Infinity'::numeric,'-Infinity'::numeric)
+        OR m.destination_liter_after IN ('NaN'::numeric,'Infinity'::numeric,'-Infinity'::numeric)
+        OR m.destination_liter_after<=m.destination_liter_before
+      )
+  ) THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT
+    coalesce(sum(CASE
+      WHEN m.jenis='RECEIPT'
+       AND upper(trim(coalesce(m.destination_storage,'')))=v_storage
+      THEN CASE
+        WHEN m.calculation_method='RECEIPT_FLOWMETER_DO'
+        THEN round(m.destination_liter_after-m.destination_liter_before,1)
+        ELSE coalesce(m.destination_measured_qty,m.qty,0)
+      END
+      ELSE 0 END),0),
+    coalesce(sum(CASE WHEN m.jenis='TRANSFER'
+      AND upper(trim(coalesce(m.destination_storage,'')))=v_storage
+      THEN coalesce(m.destination_measured_qty,m.qty,0) ELSE 0 END),0),
+    coalesce(sum(CASE WHEN m.jenis='TRANSFER'
+      AND upper(trim(coalesce(m.source_storage,'')))=v_storage
+      THEN coalesce(m.source_measured_qty,m.qty,0) ELSE 0 END),0)
+  INTO v_receipt_in,v_transfer_in,v_transfer_out
+  FROM public.stock_movements m
+  WHERE m.tanggal=p_tanggal AND m.shift=p_shift;
+
+  SELECT coalesce(sum(f.fuel),0)
+  INTO v_fuel_out
+  FROM public.fuel_history f
+  WHERE f.tanggal=p_tanggal
+    AND f.shift=p_shift
+    AND f.duplicate_of_id IS NULL
+    AND (
+      upper(trim(coalesce(f.fuel_truck,'')))=v_storage
+      OR (
+        trim(coalesce(f.fuel_truck,''))=''
+        AND EXISTS (
+          SELECT 1 FROM public.storage_master sm
+          WHERE upper(trim(sm.code))=v_storage
+            AND sm.storage_type='FT'
+            AND regexp_replace(upper(trim(coalesce(sm.warehouse,''))), '^WH\\s*', '')
+                = regexp_replace(upper(trim(coalesce(f.wh,''))), '^WH\\s*', '')
+        )
+      )
+    );
+
+  RETURN round((v_opening+v_receipt_in+v_transfer_in-v_transfer_out-v_fuel_out)::numeric,1);
+END;
+$stock$;
+
 CREATE OR REPLACE FUNCTION public.save_stock_receipt_do_safe(p_request_id uuid, p_payload jsonb, p_recorded_at timestamp with time zone DEFAULT now())
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -45,6 +137,7 @@ declare
   v_loss numeric;
   v_do_qty numeric;
   v_do_final boolean;
+  v_current_qty numeric;
   v_movement_id bigint;
 begin
   if auth.uid() is null or v_role not in ('gl','admin','atasan','fuelman') then
@@ -178,8 +271,12 @@ begin
        or v_destination_liter_before is null or v_destination_liter_after is null then
       raise exception 'Data audit penerimaan flowmeter + sonding belum lengkap.';
     end if;
-    if v_meter_start='NaN'::numeric or v_meter_end='NaN'::numeric
-       or v_destination_liter_before='NaN'::numeric or v_destination_liter_after='NaN'::numeric
+    if v_meter_start in ('NaN'::numeric,'Infinity'::numeric,'-Infinity'::numeric)
+       or v_meter_end in ('NaN'::numeric,'Infinity'::numeric,'-Infinity'::numeric)
+       or v_destination_height_before in ('NaN'::numeric,'Infinity'::numeric,'-Infinity'::numeric)
+       or v_destination_height_after in ('NaN'::numeric,'Infinity'::numeric,'-Infinity'::numeric)
+       or v_destination_liter_before in ('NaN'::numeric,'Infinity'::numeric,'-Infinity'::numeric)
+       or v_destination_liter_after in ('NaN'::numeric,'Infinity'::numeric,'-Infinity'::numeric)
        or v_meter_end<=v_meter_start or v_destination_height_after<=v_destination_height_before
        or v_destination_liter_after<=v_destination_liter_before then
       raise exception 'Urutan flowmeter atau sonding penerimaan tidak valid.';
@@ -194,8 +291,14 @@ begin
     v_loss:=round(v_transporter_qty-v_destination_qty,1);
     if v_transporter_qty<=0 or v_destination_qty<=0 then raise exception 'Qty penerimaan hasil pengukuran harus lebih besar dari 0.'; end if;
 
-    if v_mode='LIVE' and v_destination_qty > coalesce((select s.nominal_capacity_liter from public.storage_master s where s.code=v_destination), 999999999) then
-      raise exception 'Stock tujuan % melebihi kapasitas pada mode LIVE.', v_destination;
+    if v_mode='LIVE' then
+      v_current_qty:=private.kpp_stock_system_qty(v_tanggal,v_shift,v_destination);
+      if v_current_qty is null then
+        raise exception 'Stock sistem tujuan % tidak dapat diverifikasi. Periksa Opening dan seluruh pergerakan sounding.',v_destination;
+      end if;
+      if v_current_qty+v_destination_qty > coalesce((select s.nominal_capacity_liter from public.storage_master s where s.code=v_destination),999999999) then
+        raise exception 'Penerimaan membuat stock tujuan % melebihi kapasitas. Stock sekarang: %, penerimaan: %.',v_destination,v_current_qty,v_destination_qty;
+      end if;
     end if;
 
     insert into public.stock_movements(
@@ -220,8 +323,14 @@ begin
        or v_destination_height_before is null or v_destination_height_after is null or v_destination_liter_before is null or v_destination_liter_after is null then
       raise exception 'Data sounding/tera sumber dan tujuan transfer belum lengkap.';
     end if;
-    if v_source_liter_before='NaN'::numeric or v_source_liter_after='NaN'::numeric
-       or v_destination_liter_before='NaN'::numeric or v_destination_liter_after='NaN'::numeric
+    if v_source_height_before in ('NaN'::numeric,'Infinity'::numeric,'-Infinity'::numeric)
+       or v_source_height_after in ('NaN'::numeric,'Infinity'::numeric,'-Infinity'::numeric)
+       or v_source_liter_before in ('NaN'::numeric,'Infinity'::numeric,'-Infinity'::numeric)
+       or v_source_liter_after in ('NaN'::numeric,'Infinity'::numeric,'-Infinity'::numeric)
+       or v_destination_height_before in ('NaN'::numeric,'Infinity'::numeric,'-Infinity'::numeric)
+       or v_destination_height_after in ('NaN'::numeric,'Infinity'::numeric,'-Infinity'::numeric)
+       or v_destination_liter_before in ('NaN'::numeric,'Infinity'::numeric,'-Infinity'::numeric)
+       or v_destination_liter_after in ('NaN'::numeric,'Infinity'::numeric,'-Infinity'::numeric)
        or v_source_height_after>=v_source_height_before or v_source_liter_after>=v_source_liter_before
        or v_destination_height_after<=v_destination_height_before or v_destination_liter_after<=v_destination_liter_before then
       raise exception 'Arah perubahan sounding transfer tidak valid.';
