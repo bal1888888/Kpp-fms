@@ -157,6 +157,32 @@ BEGIN
 END;
 $test$;
 
+-- Reopening a final unload must ignore the row being updated, but still retain
+-- the original movement quantity and physical measurements.
+DO $test$
+DECLARE
+  v_count integer;
+  v_qty numeric;
+  v_final boolean;
+BEGIN
+  UPDATE public.stock_movements
+  SET do_final=false
+  WHERE transporter='PT DKA'
+    AND document_reference='DKA  TEST 001'
+    AND do_final=true;
+  GET DIAGNOSTICS v_count = ROW_COUNT;
+  IF v_count<>1 THEN
+    RAISE EXCEPTION 'Expected one final DO row to reopen, updated % rows',v_count;
+  END IF;
+  SELECT qty,do_final INTO v_qty,v_final
+  FROM public.stock_movements
+  WHERE transporter='PT DKA' AND document_reference='DKA  TEST 001';
+  IF v_qty IS DISTINCT FROM 800::numeric OR v_final IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'Reopen DO must only change final status, got qty %, final %',v_qty,v_final;
+  END IF;
+END;
+$test$;
+
 -- Disable only the test trigger to prove the NOT VALID check still enforces new rows.
 ALTER TABLE public.stock_movements DISABLE TRIGGER test_receipt_do_guard;
 DO $test$
