@@ -21,5 +21,7 @@ test('legacy pending DO retry matches same physical receipt despite old derived 
   const corrected={...physical,qty:9750,destination_measured_qty:9750,measurement_loss_qty:50};
   assert.equal(metrics.samePhysicalReceipt(legacy,corrected),true);
   assert.equal(metrics.samePhysicalReceipt(legacy,{...corrected,destination_liter_after:10751}),false);
-  assert.equal(metrics.samePhysicalReceipt(legacy,{...corrected,do_final:true}),false);
+  assert.equal(metrics.samePhysicalReceipt(legacy,{...corrected,do_final:true}),true);
+  assert.equal(metrics.sameReceiptMetadata(legacy,{...corrected,do_final:true}),false);
+  assert.equal(metrics.sameReceiptMetadata(legacy,corrected),true);
 });
