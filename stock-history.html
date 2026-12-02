@@ -13,6 +13,7 @@ window.KPP_ACTIVE_PAGE="stock-history";
 <script src="wib-time.js?v=20260915-lubricant2"></script>
 <script src="auth.js?v=20261019-shared-ui-refresh1"></script>
 <script src="storage-master.js"></script>
+<script src="stock-receipt-metrics.js?v=20261202-receipt-metrics2"></script>
 <script src="stock-reconciliation.js?v=20261018-a2"></script>
 
 <style>
@@ -257,12 +258,7 @@ function periodLabel(value){return periodFromDate(value)===1?"PERIODE 1":"PERIOD
 function quantities(row){
   const transporter=n(row.transporter_measured_qty??r1(n(row.meter_end_liter)-n(row.meter_start_liter)));
   if(row.calculation_method==="RECEIPT_FLOWMETER_DO"){
-    const before=row.destination_liter_before==null?null:Number(row.destination_liter_before);
-    const after=row.destination_liter_after==null?null:Number(row.destination_liter_after);
-    const soundingDelta=before!==null&&after!==null&&Number.isFinite(before)&&Number.isFinite(after)&&after>before?r1(after-before):null;
-    const savedVariance=row.measurement_loss_qty==null?null:Number(row.measurement_loss_qty);
-    const loss=savedVariance!==null&&Number.isFinite(savedVariance)?savedVariance:(soundingDelta===null?null:r1(transporter-soundingDelta));
-    return{transporter,destination:soundingDelta,loss};
+    return window.KPPReceiptMetrics.historyReceiptMetrics(row);
   }
   const destination=row.destination_measured_qty??n(row.qty);
   const loss=row.measurement_loss_qty??r1(transporter-n(destination));
