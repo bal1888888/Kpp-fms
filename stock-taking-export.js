@@ -213,12 +213,12 @@
     });
     receipts.forEach((r,index)=>{
       const rr=ws.addRow([
-        dateLabel(r.tanggal||date),r.jam||"-",shift,r.transporter||"-",
+        dateLabel(r.tanggal||date),r.jam||"-",r.shift??shift,r.transporter||"-",
         r.document_reference||"-",r.destination_storage||"-",
         r.meter_start_liter??null,r.meter_end_liter??null,
-        r.transporter_measured_qty!==null&&r.transporter_measured_qty!==undefined
-          ? num(r.transporter_measured_qty)
-          : (r.meter_start_liter==null||r.meter_end_liter==null?null:round1(num(r.meter_end_liter)-num(r.meter_start_liter))),
+        r.meter_start_liter!=null&&r.meter_end_liter!=null
+          ? round1(num(r.meter_end_liter)-num(r.meter_start_liter))
+          : (r.transporter_measured_qty==null?null:num(r.transporter_measured_qty)),
         r.do_qty_liter??null,movementQty(r,"destination_measured_qty")
       ]);
       rr.height=22;
