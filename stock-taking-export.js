@@ -108,12 +108,12 @@
       views:[{state:"frozen",ySplit:5,xSplit:1,showGridLines:false}],
       properties:{tabColor:{argb:"FF0F766E"}}
     });
-    addTitle(ws,title,13,"Tanggal: "+dateLabel(date)+" | Shift: "+shift+" | Volume dalam liter (L)");
+    addTitle(ws,title,11,"Tanggal: "+dateLabel(date)+" | Shift: "+shift+" | Volume dalam liter (L)");
     ws.getRow(1).height=28;
     ws.getRow(2).height=27;
     ws.getRow(3).height=21;
     ws.getRow(3).getCell(1).alignment={horizontal:"center",vertical:"middle"};
-    const headers=["STORAGE","KAPASITAS (L)","STOCK OPENING (L)","PENERIMAAN (L)","TRANSFER MASUK (L)","TRANSFER KELUAR (L)","PEMAKAIAN (L)","STOCK SISTEM (L)","STOCK AKTUAL (L)","SELISIH AKTUAL - SISTEM (L)","STATUS OPENING","STATUS CLOSING","CATATAN"];
+    const headers=["STORAGE","KAPASITAS (L)","STOCK OPENING (L)","PENERIMAAN (L)","TRANSFER MASUK (L)","TRANSFER KELUAR (L)","PEMAKAIAN (L)","STOCK SISTEM (L)","STOCK AKTUAL (L)","SELISIH AKTUAL - SISTEM (L)","CATATAN"];
     ws.addRow([]);
     ws.addRow(headers);
     const header=ws.getRow(5);
@@ -122,7 +122,7 @@
     const headerBands={
       1:"FF0F766E",2:"FF1E3A5F",3:"FF1E3A5F",4:"FF0F766E",
       5:"FF256D85",6:"FF256D85",7:"FFB45309",8:"FF1D4ED8",
-      9:"FF0F766E",10:"FFB45309",11:"FF334155",12:"FF334155",13:"FF475569"
+      9:"FF0F766E",10:"FFB45309",11:"FF475569"
     };
     header.eachCell((cell,col)=>{
       cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:headerBands[col]||"FF334155"}};
@@ -139,13 +139,12 @@
       const n=i+6;
       ws.addRow([r.code,r.capacity,r.opening,r.receipt,r.transferIn,r.transferOut,r.usage,
         r.opening===null?null:{formula:`C${n}+D${n}+E${n}-F${n}-G${n}`},
-        r.actual,r.diff,r.opening===null?"BELUM ADA":"ADA",r.actual===null?"BELUM ADA":"ADA",
-        r.opening===null?"Saldo sistem tidak dihitung tanpa opening":"" ]);
+        r.actual,r.diff,r.opening===null?"Saldo sistem tidak dihitung tanpa opening":"" ]);
     });
     const totalRow=rows.length+6;
-    ws.addRow(["TOTAL", {formula:`SUM(B6:B${totalRow-1})`},{formula:`SUM(C6:C${totalRow-1})`},{formula:`SUM(D6:D${totalRow-1})`},{formula:`SUM(E6:E${totalRow-1})`},{formula:`SUM(F6:F${totalRow-1})`},{formula:`SUM(G6:G${totalRow-1})`},{formula:`SUM(H6:H${totalRow-1})`},{formula:`SUM(I6:I${totalRow-1})`},{formula:`SUM(J6:J${totalRow-1})`},"","",""]);
-    setWidths(ws,[13,15,17,15,16,16,15,16,16,20,15,15,34]);
-    styleBody(ws,6,totalRow,13);
+    ws.addRow(["TOTAL", {formula:`SUM(B6:B${totalRow-1})`},{formula:`SUM(C6:C${totalRow-1})`},{formula:`SUM(D6:D${totalRow-1})`},{formula:`SUM(E6:E${totalRow-1})`},{formula:`SUM(F6:F${totalRow-1})`},{formula:`SUM(G6:G${totalRow-1})`},{formula:`SUM(H6:H${totalRow-1})`},{formula:`SUM(I6:I${totalRow-1})`},{formula:`SUM(J6:J${totalRow-1})`},""]);
+    setWidths(ws,[13,15,17,15,16,16,15,16,16,20,36]);
+    styleBody(ws,6,totalRow,11);
     for(let row=6;row<=totalRow;row++){
       const current=ws.getRow(row);
       current.height=row===totalRow?28:25;
@@ -169,16 +168,6 @@
         }
         cell.alignment={vertical:"middle",horizontal:col===1||col>=11?"left":"right",wrapText:true};
         if(col===1)cell.font={bold:row===totalRow,color:{argb:"FF0F172A"}};
-        if(col===11||col===12){
-          cell.alignment={horizontal:"center",vertical:"middle"};
-          if(cell.value==="ADA"){
-            cell.font={bold:true,color:{argb:"FF166534"}};
-            cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFDCFCE7"}};
-          }else if(cell.value==="BELUM ADA"){
-            cell.font={bold:true,color:{argb:"FF9A3412"}};
-            cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFFEDD5"}};
-          }
-        }
       });
     }
     for(let col=2;col<=10;col++){
@@ -199,7 +188,52 @@
     total.eachCell(cell=>{
       cell.border={top:{style:"medium",color:{argb:"FF0F766E"}},bottom:{style:"double",color:{argb:"FF94A3B8"}}};
     });
-    ws.autoFilter={from:{row:5,column:1},to:{row:totalRow-1,column:13}};
+    ws.autoFilter={from:{row:5,column:1},to:{row:totalRow-1,column:11}};
+    const receipts=movements.filter(r=>r.jenis==="RECEIPT").sort((a,b)=>
+      String(a.created_at||"").localeCompare(String(b.created_at||""))||
+      timeKey(a.jam).localeCompare(timeKey(b.jam))||String(a.id).localeCompare(String(b.id))
+    );
+    const sectionTitle=totalRow+3, receiptHeader=sectionTitle+1;
+    ws.mergeCells(sectionTitle,1,sectionTitle,11);
+    const titleCell=ws.getCell(sectionTitle,1);
+    titleCell.value="RINCIAN PENERIMAAN DARI TRANSPORTIR";
+    titleCell.font={bold:true,color:{argb:"FFFFFFFF"},size:11};
+    titleCell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF0F766E"}};
+    titleCell.alignment={horizontal:"left",vertical:"middle"};
+    ws.getRow(sectionTitle).height=24;
+    const receiptHeaders=["TANGGAL","JAM","SHIFT","TRANSPORTIR","NO. DO / PO","TANGKI TUJUAN","FLOW AWAL BONGKAR (L)","FLOW AKHIR BONGKAR (L)","HASIL FLOW BONGKAR (L)","QTY DO (L)","VOLUME MASUK TANGKI (L)"];
+    ws.getRow(receiptHeader).values=receiptHeaders;
+    const rh=ws.getRow(receiptHeader);
+    rh.height=38;
+    rh.eachCell(cell=>{
+      cell.font={bold:true,color:{argb:"FFFFFFFF"},size:9};
+      cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF245B70"}};
+      cell.alignment={horizontal:"center",vertical:"middle",wrapText:true};
+      cell.border={top:{style:"thin",color:{argb:"FFCBD5E1"}},bottom:{style:"medium",color:{argb:"FF0F766E"}},left:{style:"thin",color:{argb:"FFCBD5E1"}},right:{style:"thin",color:{argb:"FFCBD5E1"}}};
+    });
+    receipts.forEach((r,index)=>{
+      const rr=ws.addRow([
+        dateLabel(r.tanggal||date),r.jam||"-",shift,r.transporter||"-",
+        r.document_reference||"-",r.destination_storage||"-",
+        r.meter_start_liter??null,r.meter_end_liter??null,
+        r.transporter_measured_qty!==null&&r.transporter_measured_qty!==undefined
+          ? num(r.transporter_measured_qty)
+          : (r.meter_start_liter==null||r.meter_end_liter==null?null:round1(num(r.meter_end_liter)-num(r.meter_start_liter))),
+        r.do_qty_liter??null,movementQty(r,"destination_measured_qty")
+      ]);
+      rr.height=22;
+      rr.eachCell({includeEmpty:true},(cell,col)=>{
+        cell.alignment={vertical:"middle",horizontal:col>=7?"right":"left",wrapText:true};
+        cell.border={top:{style:"thin",color:{argb:"FFE2E8F0"}},bottom:{style:"thin",color:{argb:"FFE2E8F0"}},left:{style:"thin",color:{argb:"FFE2E8F0"}},right:{style:"thin",color:{argb:"FFE2E8F0"}}};
+        if(index%2===1)cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF0F7FA"}};
+      });
+      for(let col=7;col<=11;col++)rr.getCell(col).numFmt='#,##0.0;[Red](#,##0.0);-';
+    });
+    if(!receipts.length){
+      ws.mergeCells(receiptHeader+1,1,receiptHeader+1,11);
+      ws.getCell(receiptHeader+1,1).value="Tidak ada transaksi penerimaan transportir pada shift/periode ini.";
+      ws.getCell(receiptHeader+1,1).font={italic:true,color:{argb:"FF64748B"}};
+    }
     ws.pageSetup={
       paperSize:ws.PAPER_A4,
       orientation:"landscape",
