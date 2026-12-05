@@ -121,14 +121,14 @@
   }
   function addDetailSheet(wb,details,date){
     const ws=wb.addWorksheet("DETAIL PERGERAKAN",{views:[{state:"frozen",ySplit:5,showGridLines:false}]});
-    addTitle(ws,"DETAIL PERGERAKAN SOLAR",26,"Tanggal operasional: "+dateLabel(date)+" | Satu baris = satu transaksi | Urutan berdasarkan waktu pencatatan");
+    addTitle(ws,"DETAIL PERGERAKAN SOLAR",25,"Tanggal operasional: "+dateLabel(date)+" | Satu baris = satu transaksi | Urutan berdasarkan waktu pencatatan");
     ws.addRow([]);ws.addRow(["TGL OPERASIONAL","WAKTU TRANSAKSI WIB","JAM INPUT","SHIFT","JENIS TRANSAKSI","DARI / SUMBER","KE / TUJUAN","VOLUME UTAMA (L)","VOLUME PEMBANDING (L)","FLOW AWAL (L)","FLOW AKHIR (L)","QTY FLOW TRANSPORTIR (L)","QTY DO (L)","SONDING TANGKI AWAL (CM)","SONDING TANGKI AKHIR (CM)","VOLUME TANGKI AWAL (L)","VOLUME TANGKI AKHIR (L)","PO / DO","TRANSPORTIR","UNIT","HM","OPERATOR","FUELMAN","ID TRANSAKSI","CATATAN"]);
     styleHeader(ws.getRow(5));
     details.forEach(r=>{let waktu=r.createdAt||"";if(waktu){const d=new Date(waktu);waktu=Number.isNaN(d.getTime())?"":new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",dateStyle:"short",timeStyle:"medium"}).format(d);}ws.addRow([dateLabel(r.date),waktu||"WAKTU TIDAK TERCATAT",r.jam||"JAM TIDAK TERCATAT",r.shift,r.jenis,r.dari||"-",r.ke||"-",r.qty,r.qtyRef,r.flowStart,r.flowEnd,r.flowQty,r.doQty,r.tankHeightBefore,r.tankHeightAfter,r.tankLiterBefore,r.tankLiterAfter,r.po||"",r.transporter||"",r.unit||"",r.hm||"",r.operator||"",r.fuelman||"",r.id,r.note||""]);});
-    setWidths(ws,[14,24,14,9,20,20,20,19,22,16,16,20,16,20,20,20,20,20,20,22,22,16,20,20,18,38]);
-    styleBody(ws,6,details.length+5,26);
+    setWidths(ws,[14,24,14,9,20,20,20,19,22,16,16,20,16,20,20,20,20,20,20,22,22,16,20,20,38]);
+    styleBody(ws,6,details.length+5,25);
     for(let r=6;r<=details.length+5;r++){ws.getCell(r,8).numFmt='#,##0.0';ws.getCell(r,9).numFmt='#,##0.0';}
-    ws.autoFilter={from:{row:5,column:1},to:{row:Math.max(5,details.length+5),column:26}};
+    ws.autoFilter={from:{row:5,column:1},to:{row:Math.max(5,details.length+5),column:25}};
   }
   function addFlowSheet(wb,flow,date){
     const ws=wb.addWorksheet("FLOWMETER",{views:[{state:"frozen",ySplit:5,showGridLines:false}]});
