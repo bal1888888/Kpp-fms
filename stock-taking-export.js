@@ -125,8 +125,8 @@
     ws.addRow([]);ws.addRow(["TGL OPERASIONAL","WAKTU TRANSAKSI WIB","JAM INPUT","SHIFT","JENIS TRANSAKSI","DARI / SUMBER","KE / TUJUAN","VOLUME UTAMA (L)","VOLUME PEMBANDING (L)","PO / DO","TRANSPORTIR","UNIT","HM","OPERATOR","FUELMAN","ID TRANSAKSI","CATATAN"]);
     styleHeader(ws.getRow(5));
     details.forEach(r=>{let waktu=r.createdAt||"";if(waktu){const d=new Date(waktu);waktu=Number.isNaN(d.getTime())?"":new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",dateStyle:"short",timeStyle:"medium"}).format(d);}ws.addRow([dateLabel(r.date),waktu||"WAKTU TIDAK TERCATAT",r.jam||"JAM TIDAK TERCATAT",r.shift,r.jenis,r.dari||"-",r.ke||"-",r.qty,r.qtyRef,r.po||"",r.transporter||"",r.unit||"",r.hm||"",r.operator||"",r.fuelman||"",r.id,r.note||""]);});
-    setWidths(ws,[14,13,9,20,20,20,19,22,22,22,16,20,20,20,18,38]);
-    styleBody(ws,6,details.length+5,16);
+    setWidths(ws,[14,24,14,9,20,20,20,19,22,22,22,16,20,20,20,18,38]);
+    styleBody(ws,6,details.length+5,17);
     for(let r=6;r<=details.length+5;r++){ws.getCell(r,8).numFmt='#,##0.0';ws.getCell(r,9).numFmt='#,##0.0';}
     ws.autoFilter={from:{row:5,column:1},to:{row:Math.max(5,details.length+5),column:17}};
   }
