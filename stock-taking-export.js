@@ -230,7 +230,7 @@
     }catch(err){
       console.error("Stock Taking export failed:",err);
       alert("Download Stock Taking H-1 gagal: "+(err?.message||err));
-    }finally{if(btn){btn.disabled=false;btn.textContent="DOWNLOAD STOCK TAKING EXCEL";}}
+    }finally{if(btn){btn.disabled=false;btn.textContent="DOWNLOAD STOCK TAKING EXCEL H-1";}}
   }
   function installButton(){
     const button=$("dailyStockTakingExportBtn");
