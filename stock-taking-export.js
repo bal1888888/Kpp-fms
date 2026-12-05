@@ -247,24 +247,6 @@
     flow.forEach(r=>ws.addRow([dateLabel(r.tanggal),r.shift,r.fuel_truck,r.meter_start,r.meter_end,r.meter_end===null||r.meter_end===undefined?null:round1(num(r.meter_end)-num(r.meter_start)),r.started_at||"",r.ended_at||""]));
     setWidths(ws,[14,10,18,18,18,20,26,26]);styleBody(ws,6,flow.length+5,8);
   }
-  function addValidationSheet(wb,date,storageRows,shiftOne,shiftTwo){
-    const ws=wb.addWorksheet("VALIDASI",{views:[{state:"frozen",ySplit:5,showGridLines:false}]});
-    addTitle(ws,"VALIDASI CARRY FORWARD SHIFT",8,"Tanggal: "+dateLabel(date)+" | Membandingkan closing fisik Shift 1 dengan opening Shift 2");
-    ws.addRow([]);ws.addRow(["STORAGE","CLOSING AKTUAL SHIFT 1 (L)","OPENING SHIFT 2 (L)","SELISIH (L)","STATUS","OPENING SHIFT 2","CLOSING SHIFT 1","CATATAN"]);
-    styleHeader(ws.getRow(5));
-    storageRows.forEach(s=>{
-      const c=(shiftOne.closing||[]).find(x=>x.storage===s.code);
-      const o=(shiftTwo.opening||[]).find(x=>x.storage===s.code);
-      const close=c&&c.actual_qty!==null&&c.actual_qty!==undefined?num(c.actual_qty):null;
-      const open=o&&o.qty!==null&&o.qty!==undefined?num(o.qty):null;
-      const diff=close===null||open===null?null:round1(open-close);
-      const status=diff===null?"DATA BELUM LENGKAP":Math.abs(diff)<=0.1?"COCOK":"SELISIH";
-      ws.addRow([s.code,close,open,diff,status,open===null?"TIDAK ADA":"ADA",close===null?"TIDAK ADA":"ADA",status==="SELISIH"?"Periksa carry forward atau revisi closing/opening.":status==="DATA BELUM LENGKAP"?"Tidak bisa dibandingkan karena data belum lengkap.":"Opening Shift 2 sesuai closing Shift 1."]);
-    });
-    setWidths(ws,[16,28,24,18,22,20,20,48]);styleBody(ws,6,storageRows.length+5,8);
-    for(let r=6;r<=storageRows.length+5;r++){[2,3,4].forEach(col=>ws.getCell(r,col).numFmt='#,##0.0');}
-    ws.autoFilter={from:{row:5,column:1},to:{row:storageRows.length+5,column:8}};
-  }
   async function exportStockTaking(){
     const btn=$("dailyStockTakingExportBtn");
     if(btn){btn.disabled=true;btn.textContent="MENYIAPKAN EXCEL...";}
@@ -302,13 +284,6 @@
         .sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||""))||timeKey(a.jam).localeCompare(timeKey(b.jam))||a.shift-b.shift||String(a.id).localeCompare(String(b.id)));
       addDetailSheet(wb,details,date);
       addFlowSheet(wb,[...result[1].flow,...result[2].flow],date);
-      addValidationSheet(wb,date,storageRows,result[1],result[2]);
-      const master=wb.addWorksheet("MASTER TANGKI",{views:[{state:"frozen",ySplit:5,showGridLines:false}]});
-      addTitle(master,"MASTER STORAGE AKTIF",6,periodText+" | Sumber: storage_master website");
-      master.addRow([]);master.addRow(["KODE","NAMA STORAGE","JENIS","WAREHOUSE","KAPASITAS (L)","STATUS"]);
-      styleHeader(master.getRow(5));
-      storageRows.forEach(s=>master.addRow([s.code,s.display_name||s.code,s.storage_type||"",s.warehouse||"",num(s.nominal_capacity_liter),"AKTIF"]));
-      setWidths(master,[18,25,14,18,20,14]);styleBody(master,6,storageRows.length+5,6);
       const buffer=await wb.xlsx.writeBuffer();
       const blob=new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
       const url=URL.createObjectURL(blob),a=document.createElement("a");
