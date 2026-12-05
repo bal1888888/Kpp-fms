@@ -140,7 +140,7 @@
   }
   function addValidationSheet(wb,date,storageRows,shiftOne,shiftTwo){
     const ws=wb.addWorksheet("VALIDASI",{views:[{state:"frozen",ySplit:5,showGridLines:false}]});
-    addTitle(ws,"VALIDASI CARRY FORWARD SHIFT",7,"Tanggal: "+dateLabel(date)+" | Membandingkan closing fisik Shift 1 dengan opening Shift 2");
+    addTitle(ws,"VALIDASI CARRY FORWARD SHIFT",8,"Tanggal: "+dateLabel(date)+" | Membandingkan closing fisik Shift 1 dengan opening Shift 2");
     ws.addRow([]);ws.addRow(["STORAGE","CLOSING AKTUAL SHIFT 1 (L)","OPENING SHIFT 2 (L)","SELISIH (L)","STATUS","OPENING SHIFT 2","CLOSING SHIFT 1","CATATAN"]);
     styleHeader(ws.getRow(5));
     storageRows.forEach(s=>{
