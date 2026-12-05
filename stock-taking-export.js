@@ -53,6 +53,27 @@
     if(p.length!==3||!p.every(Number.isFinite))return text(date)+" "+text(time);
     return new Date(Date.UTC(p[0],p[1]-1,p[2],t[0]||0,t[1]||0,t[2]||0));
   }
+  function previousOperationalDate(value){
+    const parts=String(value||"").split("-").map(Number);
+    if(parts.length!==3||!parts.every(Number.isFinite))return "";
+    const d=new Date(parts[0],parts[1]-1,parts[2]);
+    d.setDate(d.getDate()-1);
+    return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+  }
+  let EXCELJS_LOAD_PROMISE=null;
+  function loadExcelJs(){
+    if(window.ExcelJS)return Promise.resolve(window.ExcelJS);
+    if(EXCELJS_LOAD_PROMISE)return EXCELJS_LOAD_PROMISE;
+    EXCELJS_LOAD_PROMISE=new Promise((resolve,reject)=>{
+      const script=document.createElement("script");
+      script.src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
+      script.async=true;
+      script.onload=()=>window.ExcelJS?resolve(window.ExcelJS):reject(new Error("ExcelJS tidak tersedia"));
+      script.onerror=()=>reject(new Error("Library Excel gagal dimuat. Periksa koneksi internet."));
+      document.head.appendChild(script);
+    }).catch(error=>{EXCELJS_LOAD_PROMISE=null;throw error;});
+    return EXCELJS_LOAD_PROMISE;
+  }
   async function fetchPeriod(table,date,shift){
     const {data,error}=await db.from(table).select("*").eq("tanggal",date).eq("shift",shift);
     if(error)throw new Error("Gagal membaca "+table+": "+error.message);
@@ -157,13 +178,14 @@
     ws.autoFilter={from:{row:5,column:1},to:{row:storageRows.length+5,column:8}};
   }
   async function exportStockTaking(){
-    const btn=$("stockTakingExportBtn");
+    const btn=$("dailyStockTakingExportBtn");
     if(btn){btn.disabled=true;btn.textContent="MENYIAPKAN EXCEL...";}
     try{
-      const date=$("tanggal")?.value, selectedShift=Number($("shift")?.value||1);
-      if(!date||!/^\d{4}-\d{2}-\d{2}$/.test(date))throw new Error("Pilih tanggal Stock terlebih dahulu.");
+      const reportDate=$("reportDate")?.value;
+      const date=previousOperationalDate(reportDate);
+      if(!date||!/^\d{4}-\d{2}-\d{2}$/.test(date))throw new Error("Pilih Tanggal Report terlebih dahulu.");
       if(!window.KPP_SESSION?.user)throw new Error("Sesi login belum siap.");
-      const Excel=await (typeof loadExcelJs==="function"?loadExcelJs():(()=>{throw new Error("ExcelJS belum tersedia");})());
+      const Excel=await loadExcelJs();
       const {data:storageRows,error:storageError}=await db.from("storage_master").select("code,storage_type,display_name,warehouse,nominal_capacity_liter,active,sort_order").eq("active",true).order("sort_order",{ascending:true});
       if(storageError)throw new Error("Gagal membaca Master Storage: "+storageError.message);
       if(!storageRows?.length)throw new Error("Master Storage aktif kosong.");
@@ -203,23 +225,19 @@
       const blob=new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
       const url=URL.createObjectURL(blob),a=document.createElement("a");
       a.href=url;a.download="KPP_STOCK_TAKING_"+date+"_SHIFT1-2.xlsx";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
-      if(typeof showCopyToast==="function")showCopyToast("Excel Stock Taking berhasil dibuat. Periksa sheet GABUNGAN dan DETAIL PERGERAKAN.");
+      if(typeof showCopyToast==="function")showCopyToast("Excel Stock Taking H-1 berhasil dibuat. Periksa sheet GABUNGAN dan DETAIL PERGERAKAN.");
       else alert("Excel Stock Taking berhasil dibuat.");
     }catch(err){
       console.error("Stock Taking export failed:",err);
-      alert("Download Stock Taking gagal: "+(err?.message||err));
+      alert("Download Stock Taking H-1 gagal: "+(err?.message||err));
     }finally{if(btn){btn.disabled=false;btn.textContent="DOWNLOAD STOCK TAKING EXCEL";}}
   }
   function installButton(){
-    if($("stockTakingExportBtn"))return;
-    const periodPanel=document.querySelector(".period-panel .grid");
-    if(!periodPanel)return;
-    const wrap=document.createElement("div");wrap.style.alignSelf="end";
-    const button=document.createElement("button");button.id="stockTakingExportBtn";button.type="button";button.className="green";button.textContent="DOWNLOAD STOCK TAKING EXCEL";button.addEventListener("click",exportStockTaking);
-    wrap.appendChild(button);periodPanel.appendChild(wrap);
-    const note=document.createElement("div");note.className="note";note.style.marginTop="8px";note.textContent="Mengunduh Shift 1, Shift 2, Gabungan, detail transaksi, flowmeter, dan master tangki aktif.";
-    periodPanel.parentElement.appendChild(note);
+    const button=$("dailyStockTakingExportBtn");
+    if(!button||button.dataset.exportBound==="1")return;
+    button.dataset.exportBound="1";
+    button.addEventListener("click",exportStockTaking);
   }
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",installButton);else installButton();
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",installButton,{once:true});else installButton();
   window.KPPExportStockTaking=exportStockTaking;
 })();
