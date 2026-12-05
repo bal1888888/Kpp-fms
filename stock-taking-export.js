@@ -192,7 +192,8 @@
         .sort((a,b)=>timeKey(a.jam).localeCompare(timeKey(b.jam))||a.shift-b.shift||String(a.id).localeCompare(String(b.id)));
       addDetailSheet(wb,details,date);
       addFlowSheet(wb,[...result[1].flow,...result[2].flow],date);
-      addValidationSheet(wb,date,storageRows,result[1],result[2]);\n      const master=wb.addWorksheet("MASTER TANGKI",{views:[{state:"frozen",ySplit:5,showGridLines:false}]});
+      addValidationSheet(wb,date,storageRows,result[1],result[2]);
+      const master=wb.addWorksheet("MASTER TANGKI",{views:[{state:"frozen",ySplit:5,showGridLines:false}]});
       addTitle(master,"MASTER STORAGE AKTIF",6,periodText+" | Sumber: storage_master website");
       master.addRow([]);master.addRow(["KODE","NAMA STORAGE","JENIS","WAREHOUSE","KAPASITAS (L)","STATUS"]);
       styleHeader(master.getRow(5));
