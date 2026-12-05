@@ -106,29 +106,29 @@
     const out=[];
     movements.forEach(r=>{
       if(r.jenis==="RECEIPT"){
-        out.push({date,shift,jam:r.jam,jenis:"PENERIMAAN",dari:r.transporter||"TRANSPORTIR",ke:r.destination_storage,qty:movementQty(r,"destination_measured_qty"),qtyRef:r.qty,po:r.document_reference,transporter:r.transporter,operator:r.operator,unit:"",hm:"",fuelman:"",id:"MOV-"+r.id,note:r.note||""});
+        out.push({date,shift,jam:r.jam,createdAt:r.created_at,jenis:"PENERIMAAN",dari:r.transporter||"TRANSPORTIR",ke:r.destination_storage,qty:movementQty(r,"destination_measured_qty"),qtyRef:r.qty,po:r.document_reference,transporter:r.transporter,operator:r.operator,unit:"",hm:"",fuelman:"",id:"MOV-"+r.id,note:r.note||""});
       }else if(r.jenis==="TRANSFER"){
-        out.push({date,shift,jam:r.jam,jenis:"TRANSFER",dari:r.source_storage,ke:r.destination_storage,qty:movementQty(r,"source_measured_qty"),qtyRef:movementQty(r,"destination_measured_qty"),po:r.document_reference,transporter:"",operator:r.operator,unit:"",hm:"",fuelman:"",id:"MOV-"+r.id,note:r.note||""});
+        out.push({date,shift,jam:r.jam,createdAt:r.created_at,jenis:"TRANSFER",dari:r.source_storage,ke:r.destination_storage,qty:movementQty(r,"source_measured_qty"),qtyRef:movementQty(r,"destination_measured_qty"),po:r.document_reference,transporter:"",operator:r.operator,unit:"",hm:"",fuelman:"",id:"MOV-"+r.id,note:r.note||""});
       }else{
-        out.push({date,shift,jam:r.jam,jenis:r.jenis,dari:r.source_storage||"",ke:r.destination_storage||"",qty:num(r.qty),qtyRef:"",po:r.document_reference,transporter:r.transporter,operator:r.operator,unit:"",hm:"",fuelman:"",id:"MOV-"+r.id,note:r.note||""});
+        out.push({date,shift,jam:r.jam,createdAt:r.created_at,jenis:r.jenis,dari:r.source_storage||"",ke:r.destination_storage||"",qty:num(r.qty),qtyRef:"",po:r.document_reference,transporter:r.transporter,operator:r.operator,unit:"",hm:"",fuelman:"",id:"MOV-"+r.id,note:r.note||""});
       }
     });
     fuel.forEach(r=>{
       const source=fuelStorage(r,storageRows);
-      out.push({date,shift,jam:r.jam,jenis:"PENGISIAN UNIT",dari:source,ke:r.unit,qty:num(r.fuel),qtyRef:"",po:"",transporter:"",operator:r.operator,unit:r.unit,hm:r.hm_awal!==null&&r.hm_akhir!==null?String(r.hm_awal)+" → "+String(r.hm_akhir):"",fuelman:r.fuelman_name||r.fuelman_username||"",id:"FUEL-"+r.id,note:"WH "+text(r.wh)});
+      out.push({date,shift,jam:r.jam,createdAt:r.created_at,jenis:"PENGISIAN UNIT",dari:source,ke:r.unit,qty:num(r.fuel),qtyRef:"",po:"",transporter:"",operator:r.operator,unit:r.unit,hm:r.hm_awal!==null&&r.hm_akhir!==null?String(r.hm_awal)+" → "+String(r.hm_akhir):"",fuelman:r.fuelman_name||r.fuelman_username||"",id:"FUEL-"+r.id,note:"WH "+text(r.wh)});
     });
-    return out.sort((a,b)=>(timeKey(a.jam)).localeCompare(timeKey(b.jam))||String(a.id).localeCompare(String(b.id)));
+    return out.sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||""))||timeKey(a.jam).localeCompare(timeKey(b.jam))||String(a.id).localeCompare(String(b.id)));
   }
   function addDetailSheet(wb,details,date){
     const ws=wb.addWorksheet("DETAIL PERGERAKAN",{views:[{state:"frozen",ySplit:5,showGridLines:false}]});
-    addTitle(ws,"DETAIL PERGERAKAN SOLAR",15,"Tanggal: "+dateLabel(date)+" | Satu baris = satu transaksi | Jam mengikuti data website");
-    ws.addRow([]);ws.addRow(["TANGGAL","JAM","SHIFT","JENIS TRANSAKSI","DARI / SUMBER","KE / TUJUAN","VOLUME UTAMA (L)","VOLUME PEMBANDING (L)","PO / DO","TRANSPORTIR","UNIT","HM","OPERATOR","FUELMAN","ID TRANSAKSI","CATATAN"]);
+    addTitle(ws,"DETAIL PERGERAKAN SOLAR",17,"Tanggal operasional: "+dateLabel(date)+" | Satu baris = satu transaksi | Urutan berdasarkan waktu pencatatan");
+    ws.addRow([]);ws.addRow(["TGL OPERASIONAL","WAKTU TRANSAKSI WIB","JAM INPUT","SHIFT","JENIS TRANSAKSI","DARI / SUMBER","KE / TUJUAN","VOLUME UTAMA (L)","VOLUME PEMBANDING (L)","PO / DO","TRANSPORTIR","UNIT","HM","OPERATOR","FUELMAN","ID TRANSAKSI","CATATAN"]);
     styleHeader(ws.getRow(5));
-    details.forEach(r=>ws.addRow([dateLabel(r.date),r.jam||"JAM TIDAK TERCATAT",r.shift,r.jenis,r.dari||"-",r.ke||"-",r.qty,r.qtyRef,r.po||"",r.transporter||"",r.unit||"",r.hm||"",r.operator||"",r.fuelman||"",r.id,r.note||""]));
+    details.forEach(r=>{let waktu=r.createdAt||"";if(waktu){const d=new Date(waktu);waktu=Number.isNaN(d.getTime())?"":new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",dateStyle:"short",timeStyle:"medium"}).format(d);}ws.addRow([dateLabel(r.date),waktu||"WAKTU TIDAK TERCATAT",r.jam||"JAM TIDAK TERCATAT",r.shift,r.jenis,r.dari||"-",r.ke||"-",r.qty,r.qtyRef,r.po||"",r.transporter||"",r.unit||"",r.hm||"",r.operator||"",r.fuelman||"",r.id,r.note||""]);});
     setWidths(ws,[14,13,9,20,20,20,19,22,22,22,16,20,20,20,18,38]);
     styleBody(ws,6,details.length+5,16);
-    for(let r=6;r<=details.length+5;r++){ws.getCell(r,7).numFmt='#,##0.0';ws.getCell(r,8).numFmt='#,##0.0';}
-    ws.autoFilter={from:{row:5,column:1},to:{row:Math.max(5,details.length+5),column:16}};
+    for(let r=6;r<=details.length+5;r++){ws.getCell(r,8).numFmt='#,##0.0';ws.getCell(r,9).numFmt='#,##0.0';}
+    ws.autoFilter={from:{row:5,column:1},to:{row:Math.max(5,details.length+5),column:17}};
   }
   function addFlowSheet(wb,flow,date){
     const ws=wb.addWorksheet("FLOWMETER",{views:[{state:"frozen",ySplit:5,showGridLines:false}]});
