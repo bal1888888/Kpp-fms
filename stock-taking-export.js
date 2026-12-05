@@ -119,12 +119,20 @@
     const header=ws.getRow(5);
     styleHeader(header);
     header.height=42;
-    header.eachCell(cell=>{
+    const headerBands={
+      1:"FF0F766E",2:"FF1E3A5F",3:"FF1E3A5F",4:"FF0F766E",
+      5:"FF256D85",6:"FF256D85",7:"FFB45309",8:"FF1D4ED8",
+      9:"FF0F766E",10:"FFB45309",11:"FF334155",12:"FF334155",13:"FF475569"
+    };
+    header.eachCell((cell,col)=>{
+      cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:headerBands[col]||"FF334155"}};
+      cell.font={bold:true,color:{argb:"FFFFFFFF"},size:10};
       cell.alignment={vertical:"middle",horizontal:"center",wrapText:true};
       cell.border={
-        top:{style:"thin",color:{argb:"FF1E293B"}},
+        top:{style:"medium",color:{argb:"FF0B2538"}},
         bottom:{style:"medium",color:{argb:"FF0F766E"}},
-        right:{style:"hair",color:{argb:"FF64748B"}}
+        left:{style:"thin",color:{argb:"FFCBD5E1"}},
+        right:{style:"thin",color:{argb:"FFCBD5E1"}}
       };
     });
     rows.forEach((r,i)=>{
@@ -140,8 +148,25 @@
     styleBody(ws,6,totalRow,13);
     for(let row=6;row<=totalRow;row++){
       const current=ws.getRow(row);
-      current.height=row===totalRow?25:22;
+      current.height=row===totalRow?28:25;
       current.eachCell((cell,col)=>{
+        const isTotal=row===totalRow;
+        const isFT=row<totalRow&&String(rows[row-6]?.code||"").startsWith("FT");
+        cell.border={
+          top:{style:isTotal?"medium":"thin",color:{argb:isTotal?"FF0F766E":"FFD6E0EA"}},
+          bottom:{style:isTotal?"double":"thin",color:{argb:isTotal?"FF0F766E":"FFD6E0EA"}},
+          left:{style:"thin",color:{argb:"FFE2E8F0"}},
+          right:{style:"thin",color:{argb:"FFE2E8F0"}}
+        };
+        if(!isTotal&&row%2===1)cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF0F7FA"}};
+        if(!isTotal&&isFT&&col===1){
+          cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFE0F2FE"}};
+          cell.font={bold:true,color:{argb:"FF075985"}};
+        }
+        if(!isTotal&&!isFT&&row<totalRow&&col===1){
+          cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFE6FFFB"}};
+          cell.font={bold:true,color:{argb:"FF115E59"}};
+        }
         cell.alignment={vertical:"middle",horizontal:col===1||col>=11?"left":"right",wrapText:true};
         if(col===1)cell.font={bold:row===totalRow,color:{argb:"FF0F172A"}};
         if(col===11||col===12){
@@ -169,7 +194,7 @@
     }
     const total=ws.getRow(totalRow);
     total.font={bold:true,color:{argb:"FF0F172A"}};
-    total.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFDBEAFE"}};
+    total.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFDCE7F5"}};
     total.height=27;
     total.eachCell(cell=>{
       cell.border={top:{style:"medium",color:{argb:"FF0F766E"}},bottom:{style:"double",color:{argb:"FF94A3B8"}}};
