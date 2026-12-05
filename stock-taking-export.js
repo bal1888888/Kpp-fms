@@ -104,10 +104,29 @@
   }
   function addSummarySheet(wb,name,title,date,shift,storageRows,opening,movements,fuel,closing){
     const rows=buildBalances(storageRows,opening,movements,fuel,closing);
-    const ws=wb.addWorksheet(name,{views:[{state:"frozen",ySplit:5,showGridLines:false}]});
+    const ws=wb.addWorksheet(name,{
+      views:[{state:"frozen",ySplit:5,xSplit:1,showGridLines:false}],
+      properties:{tabColor:{argb:"FF0F766E"}}
+    });
     addTitle(ws,title,13,"Tanggal: "+dateLabel(date)+" | Shift: "+shift+" | Volume dalam liter (L)");
+    ws.getRow(1).height=28;
+    ws.getRow(2).height=27;
+    ws.getRow(3).height=21;
+    ws.getRow(3).getCell(1).alignment={horizontal:"center",vertical:"middle"};
     const headers=["STORAGE","KAPASITAS (L)","STOCK OPENING (L)","PENERIMAAN (L)","TRANSFER MASUK (L)","TRANSFER KELUAR (L)","PEMAKAIAN (L)","STOCK SISTEM (L)","STOCK AKTUAL (L)","SELISIH AKTUAL - SISTEM (L)","STATUS OPENING","STATUS CLOSING","CATATAN"];
-    ws.addRow([]);ws.addRow(headers);styleHeader(ws.getRow(5));
+    ws.addRow([]);
+    ws.addRow(headers);
+    const header=ws.getRow(5);
+    styleHeader(header);
+    header.height=42;
+    header.eachCell(cell=>{
+      cell.alignment={vertical:"middle",horizontal:"center",wrapText:true};
+      cell.border={
+        top:{style:"thin",color:{argb:"FF1E293B"}},
+        bottom:{style:"medium",color:{argb:"FF0F766E"}},
+        right:{style:"hair",color:{argb:"FF64748B"}}
+      };
+    });
     rows.forEach((r,i)=>{
       const n=i+6;
       ws.addRow([r.code,r.capacity,r.opening,r.receipt,r.transferIn,r.transferOut,r.usage,
@@ -117,10 +136,54 @@
     });
     const totalRow=rows.length+6;
     ws.addRow(["TOTAL", {formula:`SUM(B6:B${totalRow-1})`},{formula:`SUM(C6:C${totalRow-1})`},{formula:`SUM(D6:D${totalRow-1})`},{formula:`SUM(E6:E${totalRow-1})`},{formula:`SUM(F6:F${totalRow-1})`},{formula:`SUM(G6:G${totalRow-1})`},{formula:`SUM(H6:H${totalRow-1})`},{formula:`SUM(I6:I${totalRow-1})`},{formula:`SUM(J6:J${totalRow-1})`},"","",""]);
-    ws.getRow(totalRow).font={bold:true};ws.getRow(totalRow).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFE2E8F0"}};
-    setWidths(ws,[16,17,20,18,20,20,18,19,19,25,17,17,42]);styleBody(ws,6,totalRow,13);
-    [2,3,4,5,6,7,8,9,10].forEach(c=>{for(let r=6;r<=totalRow;r++)ws.getCell(r,c).numFmt='#,##0.0;[Red](#,##0.0);-';});
+    setWidths(ws,[13,15,17,15,16,16,15,16,16,20,15,15,34]);
+    styleBody(ws,6,totalRow,13);
+    for(let row=6;row<=totalRow;row++){
+      const current=ws.getRow(row);
+      current.height=row===totalRow?25:22;
+      current.eachCell((cell,col)=>{
+        cell.alignment={vertical:"middle",horizontal:col===1||col>=11?"left":"right",wrapText:true};
+        if(col===1)cell.font={bold:row===totalRow,color:{argb:"FF0F172A"}};
+        if(col===11||col===12){
+          cell.alignment={horizontal:"center",vertical:"middle"};
+          if(cell.value==="ADA"){
+            cell.font={bold:true,color:{argb:"FF166534"}};
+            cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFDCFCE7"}};
+          }else if(cell.value==="BELUM ADA"){
+            cell.font={bold:true,color:{argb:"FF9A3412"}};
+            cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFFEDD5"}};
+          }
+        }
+      });
+    }
+    for(let col=2;col<=10;col++){
+      for(let row=6;row<=totalRow;row++){
+        const cell=ws.getCell(row,col);
+        cell.numFmt='#,##0.0;[Red](#,##0.0);-';
+      }
+    }
+    for(let row=6;row<totalRow;row++){
+      const diff=ws.getCell(row,10);
+      if(typeof diff.value==="number"&&diff.value<0)diff.font={bold:true,color:{argb:"FFDC2626"}};
+      else if(typeof diff.value==="number"&&diff.value>0)diff.font={bold:true,color:{argb:"FF15803D"}};
+    }
+    const total=ws.getRow(totalRow);
+    total.font={bold:true,color:{argb:"FF0F172A"}};
+    total.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFDBEAFE"}};
+    total.height=27;
+    total.eachCell(cell=>{
+      cell.border={top:{style:"medium",color:{argb:"FF0F766E"}},bottom:{style:"double",color:{argb:"FF94A3B8"}}};
+    });
     ws.autoFilter={from:{row:5,column:1},to:{row:totalRow-1,column:13}};
+    ws.pageSetup={
+      paperSize:ws.PAPER_A4,
+      orientation:"landscape",
+      fitToPage:true,
+      fitToWidth:1,
+      fitToHeight:0,
+      margins:{left:0.2,right:0.2,top:0.4,bottom:0.4,header:0.2,footer:0.2}
+    };
+    ws.headerFooter={oddFooter:"&LPT. KALIMANTAN PRIMA PERSADA&CStock Taking&RHalaman &P dari &N"};
     return rows;
   }
   function detailRows(date,shift,movements,fuel,storageRows){
