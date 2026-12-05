@@ -121,8 +121,8 @@
   }
   function addDetailSheet(wb,details,date){
     const ws=wb.addWorksheet("DETAIL PERGERAKAN",{views:[{state:"frozen",ySplit:5,showGridLines:false}]});
-    addTitle(ws,"DETAIL PERGERAKAN SOLAR",25,"Tanggal operasional: "+dateLabel(date)+" | Satu baris = satu transaksi | Urutan berdasarkan waktu pencatatan");
-    ws.addRow([]);ws.addRow(["TGL OPERASIONAL","WAKTU TRANSAKSI WIB","JAM INPUT","SHIFT","JENIS TRANSAKSI","DARI / SUMBER","KE / TUJUAN","VOLUME UTAMA (L)","VOLUME PEMBANDING (L)","FLOW AWAL (L)","FLOW AKHIR (L)","QTY FLOW TRANSPORTIR (L)","QTY DO (L)","SONDING TANGKI AWAL (CM)","SONDING TANGKI AKHIR (CM)","VOLUME TANGKI AWAL (L)","VOLUME TANGKI AKHIR (L)","PO / DO","TRANSPORTIR","UNIT","HM","OPERATOR","FUELMAN","ID TRANSAKSI","CATATAN"]);
+    addTitle(ws,"DETAIL PERGERAKAN SOLAR",25,"Tanggal operasional: "+dateLabel(date)+" | Flow bongkaran transportir dipisahkan dari flow operasional FT Fuelman.");
+    ws.addRow([]);ws.addRow(["TGL OPERASIONAL","WAKTU TRANSAKSI WIB","JAM INPUT","SHIFT","JENIS TRANSAKSI","DARI / SUMBER","KE / TUJUAN","VOLUME UTAMA (L)","VOLUME PEMBANDING (L)","FLOW BONGKARAN AWAL (L)","FLOW BONGKARAN AKHIR (L)","HASIL FLOW BONGKARAN (L)","QTY DO (L)","SONDING TANGKI AWAL (CM)","SONDING TANGKI AKHIR (CM)","VOLUME TANGKI AWAL (L)","VOLUME TANGKI AKHIR (L)","PO / DO","TRANSPORTIR","UNIT","HM","OPERATOR","FUELMAN","ID TRANSAKSI","CATATAN"]);
     styleHeader(ws.getRow(5));
     details.forEach(r=>{let waktu=r.createdAt||"";if(waktu){const d=new Date(waktu);waktu=Number.isNaN(d.getTime())?"":new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",dateStyle:"short",timeStyle:"medium"}).format(d);}ws.addRow([dateLabel(r.date),waktu||"WAKTU TIDAK TERCATAT",r.jam||"JAM TIDAK TERCATAT",r.shift,r.jenis,r.dari||"-",r.ke||"-",r.qty,r.qtyRef,r.flowStart,r.flowEnd,r.flowQty,r.doQty,r.tankHeightBefore,r.tankHeightAfter,r.tankLiterBefore,r.tankLiterAfter,r.po||"",r.transporter||"",r.unit||"",r.hm||"",r.operator||"",r.fuelman||"",r.id,r.note||""]);});
     setWidths(ws,[14,24,14,9,20,20,20,19,22,16,16,20,16,20,20,20,20,20,20,22,22,16,20,20,38]);
@@ -132,8 +132,8 @@
   }
   function addFlowSheet(wb,flow,date){
     const ws=wb.addWorksheet("FLOWMETER",{views:[{state:"frozen",ySplit:5,showGridLines:false}]});
-    addTitle(ws,"REKAP FLOWMETER FT",8,"Tanggal: "+dateLabel(date)+" | Data meter awal dan akhir per sesi/shift");
-    ws.addRow([]);ws.addRow(["TANGGAL","SHIFT","FUEL TRUCK","METER AWAL","METER AKHIR","SELISIH METER","MULAI","SELESAI"]);
+    addTitle(ws,"FLOWMETER FT - SESI FUELMAN",8,"Tanggal: "+dateLabel(date)+" | Flow Awal dan Akhir dari sesi Fuelman pada FT yang dipilih. Terpisah dari flow bongkaran transportir.");
+    ws.addRow([]);ws.addRow(["TANGGAL","SHIFT","FT DIPILIH FUELMAN","FLOW AWAL FT (L)","FLOW AKHIR FT (L)","PEMAKAIAN FLOW FT (L)","MULAI SESI FUELMAN","SELESAI SESI FUELMAN"]);
     styleHeader(ws.getRow(5));
     flow.forEach(r=>ws.addRow([dateLabel(r.tanggal),r.shift,r.fuel_truck,r.meter_start,r.meter_end,r.meter_end===null||r.meter_end===undefined?null:round1(num(r.meter_end)-num(r.meter_start)),r.started_at||"",r.ended_at||""]));
     setWidths(ws,[14,10,18,18,18,20,26,26]);styleBody(ws,6,flow.length+5,8);
@@ -189,7 +189,7 @@
       const combinedClosing=result[2].closing;
       addSummarySheet(wb,"GABUNGAN","STOCK TAKING GABUNGAN 1 HARI",date,"1 + 2",storageRows,combinedOpening,combinedMovements,combinedFuel,combinedClosing);
       const details=[...detailRows(date,1,result[1].movements,result[1].fuel,storageRows),...detailRows(date,2,result[2].movements,result[2].fuel,storageRows)]
-        .sort((a,b)=>timeKey(a.jam).localeCompare(timeKey(b.jam))||a.shift-b.shift||String(a.id).localeCompare(String(b.id)));
+        .sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||""))||timeKey(a.jam).localeCompare(timeKey(b.jam))||a.shift-b.shift||String(a.id).localeCompare(String(b.id)));
       addDetailSheet(wb,details,date);
       addFlowSheet(wb,[...result[1].flow,...result[2].flow],date);
       addValidationSheet(wb,date,storageRows,result[1],result[2]);
