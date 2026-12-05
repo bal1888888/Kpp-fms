@@ -33,6 +33,10 @@ input,select,button{font-size:14px}
 input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
 button{border:0;border-radius:8px;padding:11px 16px;font-weight:bold;cursor:pointer}
 .btn-blue{background:#2563eb;color:#fff}
+.btn-green{background:#15803d;color:#fff}
+.report-export-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.report-export-row span{font-size:11px;color:#64748b;line-height:1.45}
+.report-export-row button{min-height:42px}
 .btn-gray{background:#64748b;color:#fff}
 .notice{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;border-radius:9px;padding:11px 13px;font-size:12px;line-height:1.5;margin-bottom:14px}
 .stock-total-wide{display:block;margin-bottom:12px}
@@ -493,6 +497,10 @@ html body.daily-workspace .stock-total-chip.caution{
         </select>
       </div>
       <button class="btn-blue" id="refreshBtn">REFRESH REPORT</button>
+    </div>
+    <div class="report-export-row">
+      <button class="btn-green" id="dailyStockTakingExportBtn" type="button">DOWNLOAD STOCK TAKING EXCEL H-1</button>
+      <span>Excel mengambil seluruh transaksi Shift 1 dan Shift 2 pada tanggal operasional sehari sebelum Tanggal Report.</span>
     </div>
     <div id="status" class="status"></div>
   </div>
@@ -1176,6 +1184,7 @@ document.addEventListener("kpp-auth-ready",async()=>{
   loadReport();
 });
 </script>
+<script src="stock-taking-export.js?v=20261205-daily-report-export-v1"></script>
 
 </body>
 </html>
