@@ -127,7 +127,7 @@
       }
       for(const [storage,balance] of balances){
         if(!physical.has(storage))complete=false;
-        else workingLoss+=balance-physical.get(storage);
+        else workingLoss+=physical.get(storage)-balance;
       }
       workingByShift[sh]=complete?metric(workingLoss,usage):incomplete();
     }
@@ -200,8 +200,9 @@
   }
   function valueText(m){
     if(m.status!=='complete')return m.note;
-    const state=m.sign==='actual-minus-do' ? (m.qty>0?'GAIN':m.qty<0?'LOSS':'BALANCE') : (m.qty>0?'LOSS':m.qty<0?'GAIN':'BALANCE');
-    return `${state} ${fmt(Math.abs(m.qty))} LTR (${m.percent===null?'—':fmt(Math.abs(m.percent))+'%'})`;
+    const state=m.qty>0?'GAIN':m.qty<0?'LOSS':'BALANCE';
+    const sign=m.qty>0?'+':m.qty<0?'-':'';
+    return `${state} ${sign}${fmt(Math.abs(m.qty))} LTR (${m.percent===null?'—':fmt(Math.abs(m.percent))+'%'})`;
   }
   function reportText(result){
     if(result.dailyWorking){
@@ -209,11 +210,11 @@
       const mtd2=result.workingByShift?.[2]||incomplete();
       const daily1=result.dailyWorkingByShift?.[1]||incomplete();
       const daily2=result.dailyWorkingByShift?.[2]||incomplete();
-      return `LOSS MTD (${dateLabel(result.startDate)} – ${dateLabel(result.endDate)})\nSUPPLY LOSS MTD = ${valueText(result.supply)}\nWORKING LOSS MTD = ${valueText(result.working)}\n  SHIFT 1 MTD = ${valueText(mtd1)}\n  SHIFT 2 MTD = ${valueText(mtd2)}\n\nLOSS HARIAN (${dateLabel(result.workingDate)} • Shift 1 + 2)\nWORKING LOSS HARIAN = ${valueText(result.dailyWorking)}\n  SHIFT 1 = ${valueText(daily1)}\n  SHIFT 2 = ${valueText(daily2)}`;
+      return `GAIN / LOSS MTD (${dateLabel(result.startDate)} – ${dateLabel(result.endDate)})\nSUPPLY GAIN / LOSS MTD = ${valueText(result.supply)}\nWORKING GAIN / LOSS MTD = ${valueText(result.working)}\n  SHIFT 1 MTD = ${valueText(mtd1)}\n  SHIFT 2 MTD = ${valueText(mtd2)}\n\nGAIN / LOSS HARIAN (${dateLabel(result.workingDate)} • Shift 1 + 2)\nWORKING GAIN / LOSS HARIAN = ${valueText(result.dailyWorking)}\n  SHIFT 1 = ${valueText(daily1)}\n  SHIFT 2 = ${valueText(daily2)}`;
     }
     const shift1=result.workingByShift?.[1]||result.working;
     const shift2=result.workingByShift?.[2]||result.working;
-    return `LOSS HARIAN (${dateLabel(result.date)} • Shift 1 + 2)\nSUPPLY LOSS = ${valueText(result.supply)}\nWORKING LOSS = ${valueText(result.working)}\n  SHIFT 1 = ${valueText(shift1)}\n  SHIFT 2 = ${valueText(shift2)}`;
+    return `GAIN / LOSS HARIAN (${dateLabel(result.date)} • Shift 1 + 2)\nSUPPLY GAIN / LOSS = ${valueText(result.supply)}\nWORKING GAIN / LOSS = ${valueText(result.working)}\n  SHIFT 1 = ${valueText(shift1)}\n  SHIFT 2 = ${valueText(shift2)}`;
   }
   function iconSvg(kind,title){
     const common='viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
@@ -236,7 +237,7 @@
     heading.textContent=isPeriod
       ? `Loss MTD • ${dateLabel(result.startDate)} – ${dateLabel(result.endDate)}`
       : `Loss Harian • ${dateLabel(result.date)} • Shift 1 + 2`;
-    if(dailyWorking)heading.textContent=`Supply & Working Loss MTD • ${dateLabel(result.startDate)} – ${dateLabel(result.endDate)} | Working Harian • ${dateLabel(result.workingDate)}`;
+    if(dailyWorking)heading.textContent=`Supply & Working Gain / Loss MTD • ${dateLabel(result.startDate)} – ${dateLabel(result.endDate)} | Working Harian • ${dateLabel(result.workingDate)}`;
     host.appendChild(heading);
 
     const grid=doc.createElement('div');
@@ -244,26 +245,26 @@
     host.appendChild(grid);
     const cards=isPeriod?(dailyWorking?[
       ['Supply Loss MTD',result.supply,'% dari total Qty DO MTD','⛽','supply'],
-      ['Working Loss MTD',result.working,'Akumulasi Shift 1 + 2 • % dari pemakaian MTD','Σ','working-total'],
-      ['Total Working Loss Harian',result.dailyWorking,'% dari total pemakaian harian','Σ','working-total'],
-      ['Working Loss Harian • Shift 1',result.dailyWorkingByShift?.[1]||incomplete(),'% dari pemakaian Shift 1 harian','1','working-1'],
-      ['Working Loss Harian • Shift 2',result.dailyWorkingByShift?.[2]||incomplete(),'% dari pemakaian Shift 2 harian','2','working-2']
+      ['Working Gain / Loss MTD',result.working,'Akumulasi Shift 1 + 2 • % dari pemakaian MTD','Σ','working-total'],
+      ['Total Working Gain / Loss Harian',result.dailyWorking,'% dari total pemakaian harian','Σ','working-total'],
+      ['Working Gain / Loss Harian • Shift 1',result.dailyWorkingByShift?.[1]||incomplete(),'% dari pemakaian Shift 1 harian','1','working-1'],
+      ['Working Gain / Loss Harian • Shift 2',result.dailyWorkingByShift?.[2]||incomplete(),'% dari pemakaian Shift 2 harian','2','working-2']
     ]:[
       ['Supply Loss MTD',result.supply,'% dari total Qty DO MTD','⛽','supply'],
-      ['Total Working Loss MTD',result.working,'Shift 1 + 2 • % dari total pemakaian MTD','Σ','working-total'],
-      ['Working Loss MTD • Shift 1',result.workingByShift[1],'% dari pemakaian Shift 1 MTD','1','working-1'],
-      ['Working Loss MTD • Shift 2',result.workingByShift[2],'% dari pemakaian Shift 2 MTD','2','working-2']
+      ['Total Working Gain / Loss MTD',result.working,'Shift 1 + 2 • % dari total pemakaian MTD','Σ','working-total'],
+      ['Working Gain / Loss MTD • Shift 1',result.workingByShift[1],'% dari pemakaian Shift 1 MTD','1','working-1'],
+      ['Working Gain / Loss MTD • Shift 2',result.workingByShift[2],'% dari pemakaian Shift 2 MTD','2','working-2']
     ]):[
       ['Supply Loss',result.supply,'Total Flowmeter − Qty DO (per DO selesai) • % dari Qty DO','⛽','supply'],
-      ['Working Loss • Total',result.working,'Shift 1 + 2 • % dari total pemakaian harian','Σ','working-total'],
-      ['Working Loss • Shift 1',result.workingByShift?.[1]||result.working,'Stock sistem − closing fisik • % pemakaian Shift 1','1','working-1'],
-      ['Working Loss • Shift 2',result.workingByShift?.[2]||result.working,'Stock sistem − closing fisik • % pemakaian Shift 2','2','working-2']
+      ['Working Gain / Loss • Total',result.working,'Shift 1 + 2 • % dari total pemakaian harian','Σ','working-total'],
+      ['Working Gain / Loss • Shift 1',result.workingByShift?.[1]||result.working,'Closing fisik − stock sistem • % pemakaian Shift 1','1','working-1'],
+      ['Working Gain / Loss • Shift 2',result.workingByShift?.[2]||result.working,'Closing fisik − stock sistem • % pemakaian Shift 2','2','working-2']
     ];
     for(const [title,m,note,iconText,kind] of cards){
       const card=doc.createElement('div');
       card.className='daily-loss-card';
       card.dataset.kind=kind;
-      card.dataset.state=m.status!=='complete'?'pending':m.qty===0?'balance':m.sign==='actual-minus-do'?(m.qty>0?'gain':'loss'):(m.qty>0?'loss':'gain');
+      card.dataset.state=m.status!=='complete'?'pending':m.qty===0?'balance':m.qty>0?'gain':'loss';
 
       const top=doc.createElement('div');
       top.className='daily-loss-top';
