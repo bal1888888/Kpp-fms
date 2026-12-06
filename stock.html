@@ -1979,9 +1979,12 @@ th{background:#f8fafc;color:#475569}
 </div>
 
 <div class="panel workflow-panel closing-panel" data-step="04">
-    <h3>4. Stock Closing / Stock Taking</h3>
+    <div class="panel-title-row">
+        <h3>4. Stock Closing / Stock Taking</h3>
+        <button class="gray" type="button" onclick="openClosingHistory()">LIHAT RIWAYAT CLOSING</button>
+    </div>
 
-    <div class="note" style="margin-bottom:12px">Masukkan sonding akhir shift.</div>
+    <div class="note" style="margin-bottom:12px">Masukkan sonding akhir shift. Untuk melihat hasil closing yang sudah tersimpan, buka riwayat closing sesuai tanggal dan shift.</div>
 
     <div class="table-wrap">
         <table class="closing-table">
@@ -2908,6 +2911,14 @@ async function deleteSelectedMovements(){
     await finishStockSave(true,ids.length+" transaksi stock sudah dihapus.");
 }
 
+function openClosingHistory(){
+    const tanggal=document.getElementById("tanggal")?.value||"";
+    const shift=document.getElementById("shift")?.value||"";
+    const params=new URLSearchParams({tab:"closing"});
+    if(tanggal){params.set("from",tanggal);params.set("to",tanggal);}
+    if(shift)params.set("shift",shift);
+    window.location.href="stock-history.html?"+params.toString();
+}
 function localDate(){return window.KPPTime.localDate();}
 
 function localTime(){return window.KPPTime.localTime();}
