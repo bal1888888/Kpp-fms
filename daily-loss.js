@@ -244,18 +244,18 @@
     grid.className='daily-loss-grid';
     host.appendChild(grid);
     const cards=isPeriod?(dailyWorking?[
-      ['Supply Loss MTD',result.supply,'% dari total Qty DO MTD','⛽','supply'],
+      ['Supply Gain / Loss MTD',result.supply,'% dari total Qty DO MTD','⛽','supply'],
       ['Working Gain / Loss MTD',result.working,'Akumulasi Shift 1 + 2 • % dari pemakaian MTD','Σ','working-total'],
       ['Total Working Gain / Loss Harian',result.dailyWorking,'% dari total pemakaian harian','Σ','working-total'],
       ['Working Gain / Loss Harian • Shift 1',result.dailyWorkingByShift?.[1]||incomplete(),'% dari pemakaian Shift 1 harian','1','working-1'],
       ['Working Gain / Loss Harian • Shift 2',result.dailyWorkingByShift?.[2]||incomplete(),'% dari pemakaian Shift 2 harian','2','working-2']
     ]:[
-      ['Supply Loss MTD',result.supply,'% dari total Qty DO MTD','⛽','supply'],
+      ['Supply Gain / Loss MTD',result.supply,'% dari total Qty DO MTD','⛽','supply'],
       ['Total Working Gain / Loss MTD',result.working,'Shift 1 + 2 • % dari total pemakaian MTD','Σ','working-total'],
       ['Working Gain / Loss MTD • Shift 1',result.workingByShift[1],'% dari pemakaian Shift 1 MTD','1','working-1'],
       ['Working Gain / Loss MTD • Shift 2',result.workingByShift[2],'% dari pemakaian Shift 2 MTD','2','working-2']
     ]):[
-      ['Supply Loss',result.supply,'Total Flowmeter − Qty DO (per DO selesai) • % dari Qty DO','⛽','supply'],
+      ['Supply Gain / Loss',result.supply,'Total Flowmeter − Qty DO (per DO selesai) • % dari Qty DO','⛽','supply'],
       ['Working Gain / Loss • Total',result.working,'Shift 1 + 2 • % dari total pemakaian harian','Σ','working-total'],
       ['Working Gain / Loss • Shift 1',result.workingByShift?.[1]||result.working,'Closing fisik − stock sistem • % pemakaian Shift 1','1','working-1'],
       ['Working Gain / Loss • Shift 2',result.workingByShift?.[2]||result.working,'Closing fisik − stock sistem • % pemakaian Shift 2','2','working-2']
