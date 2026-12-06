@@ -527,8 +527,17 @@ async function downloadActiveExcel(type){if(!ROWS[type].length){toast("Tampilkan
 }
 const buffer=await workbook.xlsx.writeBuffer();const blob=new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download=`KPP_${def.title.replaceAll(" ","_")}_${localDate()}.xlsx`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast(`[OK] Excel ${def.title} berhasil didownload.`)}catch(error){console.error(error);toast("[GAGAL] Gagal membuat Excel: "+error.message,true)}finally{button.disabled=false;button.textContent=original}}
 
-setDateDefaults();fillStorages();document.getElementById("receiptReference").addEventListener("input",event=>event.target.value=event.target.value.toUpperCase());document.getElementById("receiptPeriod").addEventListener("change",syncReceiptPeriodDates);document.addEventListener("kpp-auth-ready",async event=>{
-await loadStorageMaster();CURRENT_PROFILE=event.detail.profile;await loadTransporters();let saved="receipt";try{saved=localStorage.getItem("kpp_stock_history_tab")||"receipt"}catch{}showHistoryTab(["receipt","transfer","closing"].includes(saved)?saved:"receipt")});
+setDateDefaults();fillStorages();
+const historyParams=new URLSearchParams(window.location.search);
+const requestedTab=historyParams.get("tab");
+const requestedFrom=historyParams.get("from");
+const requestedTo=historyParams.get("to");
+const requestedShift=historyParams.get("shift");
+if(requestedFrom)document.getElementById("closingFrom").value=requestedFrom;
+if(requestedTo)document.getElementById("closingTo").value=requestedTo;
+if(requestedShift==="1"||requestedShift==="2")document.getElementById("closingShift").value=requestedShift;
+document.getElementById("receiptReference").addEventListener("input",event=>event.target.value=event.target.value.toUpperCase());document.getElementById("receiptPeriod").addEventListener("change",syncReceiptPeriodDates);document.addEventListener("kpp-auth-ready",async event=>{
+await loadStorageMaster();CURRENT_PROFILE=event.detail.profile;await loadTransporters();let saved="receipt";try{saved=localStorage.getItem("kpp_stock_history_tab")||"receipt"}catch{}const initialTab=["receipt","transfer","closing"].includes(requestedTab)?requestedTab:(["receipt","transfer","closing"].includes(saved)?saved:"receipt");showHistoryTab(initialTab)});
 </script>
 </body>
 </html>
