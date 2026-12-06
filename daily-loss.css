@@ -60,3 +60,11 @@
 .daily-loss-card[data-state="loss"]::before,
 .daily-loss-card[data-state="balance"]::before,
 .daily-loss-card[data-state="pending"]::before{background:#2563eb}
+
+/* Semantic variance colors: gain is green, loss is red. */
+.daily-loss-card[data-state="gain"]{border-color:#bbf7d0;background:linear-gradient(145deg,#fff 0%,#f0fdf4 100%)}
+.daily-loss-card[data-state="gain"] .daily-loss-value{color:#087443}
+.daily-loss-card[data-state="gain"]::before{background:#16a34a}
+.daily-loss-card[data-state="loss"]{border-color:#fecdd3;background:linear-gradient(145deg,#fff 0%,#fff1f2 100%)}
+.daily-loss-card[data-state="loss"] .daily-loss-value{color:#be123c}
+.daily-loss-card[data-state="loss"]::before{background:#e11d48}
