@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KPP-FMS STOCK v9.16: mobile cleanup, compact workflow, no redundant bottom shortcuts -->
+<!-- KPP-FMS STOCK v9.17: unify DO receipt stock basis with sounding delta -->
 <html lang="id">
 <head>
 <meta charset="UTF-8">
@@ -4474,7 +4474,7 @@ async function loadStock(){
     try{
     const [o,m,f,c]=await stockWithDeadline(Promise.all([
         db.from("stock_opening").select("storage,qty").eq("tanggal",tanggal).eq("shift",shift),
-        db.from("stock_movements").select("id,jam,jenis,qty,source_storage,destination_storage,source_measured_qty,destination_measured_qty,operator,document_reference,transporter,note").eq("tanggal",tanggal).eq("shift",shift).order("id",{ascending:true}),
+        db.from("stock_movements").select("id,jam,jenis,qty,source_storage,destination_storage,source_measured_qty,destination_measured_qty,destination_liter_before,destination_liter_after,calculation_method,operator,document_reference,transporter,note").eq("tanggal",tanggal).eq("shift",shift).order("id",{ascending:true}),
         db.from("fuel_history").select("id,tanggal,jam,shift,fuel_truck,wh,unit,fuel,operator,duplicate_of_id").eq("tanggal",tanggal).eq("shift",shift).is("duplicate_of_id",null),
         db.from("stock_closing").select("storage,actual_qty,sonding_height_cm,sonding_front_cm,sonding_rear_cm,sonding_final_cm,operator,note").eq("tanggal",tanggal).eq("shift",shift)
     ]),12000,"Memuat Stock");
@@ -4496,13 +4496,15 @@ async function loadStock(){
         stock[row.storage]=n(row.qty);
     });
 
+    const invalidReceiptStorages=new Set();
     (m.data||[]).forEach(row=>{
         if(row.jenis==="RECEIPT" && row.destination_storage in stock){
-            const receivedQty=
-                row.destination_measured_qty!==null && row.destination_measured_qty!==undefined
-                    ? n(row.destination_measured_qty)
-                    : n(row.qty);
-            stock[row.destination_storage]+=receivedQty;
+            const receivedQty=receiptStockQuantity(row);
+            if(receivedQty===null){
+                invalidReceiptStorages.add(row.destination_storage);
+            }else{
+                stock[row.destination_storage]+=receivedQty;
+            }
         }
 
         if(row.jenis==="TRANSFER"){
@@ -4524,6 +4526,8 @@ async function loadStock(){
         if(source) stock[source]-=n(row.fuel);
     });
 
+    // A DO receipt without a valid before/after sounding cannot produce a trusted system balance.
+    invalidReceiptStorages.forEach(storage=>{stock[storage]=null;});
     const bookStock={...stock};
     // Keep master additions and un-opened storages distinct from real 0 L.
     const openingCodes=new Set((o.data||[]).map(row=>String(row.storage||"").trim().toUpperCase()));
@@ -4652,15 +4656,28 @@ function formatStockDate(value){
     return parts[2]+" "+(months[Number(parts[1])-1]||parts[1])+" "+parts[0];
 }
 
+function receiptStockQuantity(row){
+    if(row?.calculation_method==="RECEIPT_FLOWMETER_DO"){
+        const before=row.destination_liter_before===null||row.destination_liter_before===undefined
+            ?null:Number(row.destination_liter_before);
+        const after=row.destination_liter_after===null||row.destination_liter_after===undefined
+            ?null:Number(row.destination_liter_after);
+        if(before===null||after===null||!Number.isFinite(before)||!Number.isFinite(after)||after<=before)return null;
+        return Math.round(((after-before)+Number.EPSILON)*1000000)/1000000;
+    }
+    const qty=row?.destination_measured_qty!==null&&row?.destination_measured_qty!==undefined
+        ?Number(row.destination_measured_qty):Number(row?.qty);
+    return Number.isFinite(qty)&&qty>=0?qty:null;
+}
+
 function renderStockReconciliation({tanggal,shift,openingRows,movementRows,fuelRows,closingRows,calculatedStock}){
     const host=document.getElementById("stockReconciliation");
     if(!host)return;
 
     const openingTotal=(openingRows||[]).reduce((sum,row)=>sum+n(row.qty),0);
-    const receiptTotal=(movementRows||[])
-        .filter(row=>row.jenis==="RECEIPT")
-        .reduce((sum,row)=>sum+(row.destination_measured_qty!==null&&row.destination_measured_qty!==undefined
-            ?n(row.destination_measured_qty):n(row.qty)),0);
+    const receiptRows=(movementRows||[]).filter(row=>row.jenis==="RECEIPT");
+    const receiptTotalComplete=receiptRows.every(row=>receiptStockQuantity(row)!==null);
+    const receiptTotal=receiptRows.reduce((sum,row)=>sum+(receiptStockQuantity(row)??0),0);
     const transferOut=(movementRows||[])
         .filter(row=>row.jenis==="TRANSFER")
         .reduce((sum,row)=>sum+(row.source_measured_qty!==null&&row.source_measured_qty!==undefined
@@ -4708,7 +4725,7 @@ function renderStockReconciliation({tanggal,shift,openingRows,movementRows,fuelR
       </div>
       <div class="stock-recon-grid">
         <div><small>OPENING</small><strong>${fmt(openingTotal)} L</strong></div>
-        <div><small>PENERIMAAN</small><strong>+${fmt(receiptTotal)} L</strong></div>
+        <div><small>PENERIMAAN</small><strong>${receiptTotalComplete?"+"+fmt(receiptTotal)+" L":"Periksa sounding DO"}</strong></div>
         <div><small>TRANSFER NET</small><strong>${fmt(transferIn-transferOut)} L</strong></div>
         <div><small>PEMAKAIAN</small><strong>-${fmt(fuelTotal)} L</strong></div>
         <div><small>HASIL SISTEM</small><strong>${missingOpening?"Belum lengkap":fmt(calculatedTotal)+" L"}</strong></div>
@@ -4717,8 +4734,8 @@ function renderStockReconciliation({tanggal,shift,openingRows,movementRows,fuelR
       <div class="stock-recon-foot">
         <span>${closingComplete
             ? "Selisih closing vs hasil sistem: "+fmtSigned(delta)+" L"
-            : missingOpening?"Ada storage yang belum Opening. Selisih fisik belum bisa dinilai.":"Closing belum lengkap, jadi selisih fisik belum dinilai."}</span>
-        <span>Rumus: Opening + Penerimaan + Transfer Net - Pemakaian</span>
+            : missingOpening?"Ada storage yang belum Opening atau sounding penerimaan DO tidak valid. Saldo sistem belum bisa dinilai.":"Closing belum lengkap, jadi selisih fisik belum dinilai."}</span>
+        <span>Rumus: Opening + Penerimaan (sounding DO) + Transfer Net - Pemakaian</span>
       </div>`;
 }
 
