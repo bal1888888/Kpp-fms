@@ -13,11 +13,21 @@
     const matches=(master||[]).filter(x=>code(x.storage_type)==="FT"&&warehouse(x.warehouse)===wh);
     return matches.length===1?code(matches[0].code):"";
   }
+  function receiptStockQuantity(row) {
+    if(row?.calculation_method==="RECEIPT_FLOWMETER_DO"){
+      const before=row.destination_liter_before==null?null:number(row.destination_liter_before);
+      const after=row.destination_liter_after==null?null:number(row.destination_liter_after);
+      if(before===null||after===null||after<=before)return null;
+      return rounded(after-before);
+    }
+    return number(row.destination_measured_qty??row.qty);
+  }
   function calculate({closing,opening,movements=[],fuels=[],master=[]}) {
     if(!closing || !opening || opening.qty==null)return {complete:false,reason:"Opening shift untuk storage ini tidak ditemukan."};
     const storage=code(closing.storage);
     const closingAt=Date.parse(closing.created_at||"");
     let chronologyComplete=Number.isFinite(closingAt);
+    let invalidReceipt=0;
     const afterClosing=row=>{
       const created=Date.parse(row.created_at||"");
       if(!Number.isFinite(created)){chronologyComplete=false;return false;}
@@ -31,7 +41,12 @@
       const destination=code(row.destination_storage)===storage;
       const source=code(row.source_storage)===storage;
       if(row.jenis==="RECEIPT"&&destination){
-        const received=value(row.destination_measured_qty??row.qty);
+        const received=receiptStockQuantity(row);
+        if(received===null||received<0){
+          invalidReceipt++;
+          afterClosing(row);
+          continue;
+        }
         details.receipt+=received;
         if(afterClosing(row))details.lateReceipt+=received;
       }
@@ -68,7 +83,7 @@
     // while outbound movements posted later increase it.
     const lateImpact=details.lateUsage+details.lateTransferOut-details.lateReceipt-details.lateTransferIn;
     const unexplainedDifference=storedDifference-lateImpact;
-    return {...details,complete:unmapped===0,unmapped,chronologyComplete,calculated,stored,physical,
+    return {...details,complete:unmapped===0&&invalidReceipt===0,unmapped,invalidReceipt,chronologyComplete,calculated,stored,physical,
       storedDifference,physicalDifference:physical-calculated,lateImpact,unexplainedDifference};
   }
   root.KPPStockReconcile=Object.freeze({calculate,sourceForFuel});
