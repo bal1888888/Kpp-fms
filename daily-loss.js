@@ -128,7 +128,7 @@
       }
       for(const [storage,balance] of balances){
         if(!physical.has(storage))complete=false;
-        else workingLoss+=balance-physical.get(storage);
+        else workingLoss+=physical.get(storage)-balance;
       }
       workingByShift[sh]=complete?metric(workingLoss,usage):incomplete();
     }
