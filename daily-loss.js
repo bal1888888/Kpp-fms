@@ -99,13 +99,13 @@
       };
       for(const r of movements.filter(r=>shift(r.shift)===sh)){
         if(r.jenis==='RECEIPT'){
-          // Transporter receipt stock IN follows the agreed Flow Meter basis.
-          // Sounding remains an operational cross-check; it is NOT the receipt
-          // quantity used by Working Gain/Loss. Internal transfers below remain
-          // sounding-based at source and destination.
+          // Preserve the existing stock-balance basis for receipt:
+          // use the receiving tank's sounding delta. Flow Meter vs DO remains
+          // a separate Supply Gain/Loss calculation.
           let receiptQty;
           if(r.calculation_method==='RECEIPT_FLOWMETER_DO'){
-            receiptQty=number(r.transporter_measured_qty);
+            const before=number(r.destination_liter_before),after=number(r.destination_liter_after);
+            receiptQty=before===null||after===null||after<=before?null:rounded(after-before);
           }else{
             receiptQty=number(r.destination_measured_qty??r.qty);
           }
@@ -128,7 +128,7 @@
       }
       for(const [storage,balance] of balances){
         if(!physical.has(storage))complete=false;
-        else workingLoss+=physical.get(storage)-balance;
+        else workingLoss+=balance-physical.get(storage);
       }
       workingByShift[sh]=complete?metric(workingLoss,usage):incomplete();
     }
