@@ -99,12 +99,13 @@
       };
       for(const r of movements.filter(r=>shift(r.shift)===sh)){
         if(r.jenis==='RECEIPT'){
-          // DO receipts must add the physical MT sounding delta, including legacy
-          // rows whose stored destination_measured_qty still contains Flow Meter.
+          // Transporter receipt stock IN follows the agreed Flow Meter basis.
+          // Sounding remains an operational cross-check; it is NOT the receipt
+          // quantity used by Working Gain/Loss. Internal transfers below remain
+          // sounding-based at source and destination.
           let receiptQty;
           if(r.calculation_method==='RECEIPT_FLOWMETER_DO'){
-            const before=number(r.destination_liter_before),after=number(r.destination_liter_after);
-            receiptQty=before===null||after===null||after<=before?null:rounded(after-before);
+            receiptQty=number(r.transporter_measured_qty);
           }else{
             receiptQty=number(r.destination_measured_qty??r.qty);
           }
