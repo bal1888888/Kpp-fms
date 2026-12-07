@@ -4174,8 +4174,14 @@ function updateTransferCalculation(){
         renderTransferCopyPreview(result);
         return result;
     }catch(error){
-        clearTransferMeasurements();
-        status.textContent="[GAGAL] "+error.message;
+        // A sounding/tera lookup failure must never erase manually entered
+        // flowmeter readings. Keep the meter delta and expose the audit error.
+        sourceSoundingQtyInput.value="";
+        document.getElementById("transferSourceSoundingMeasured").textContent="- L";
+        document.getElementById("transferDestinationMeasured").textContent="- L";
+        document.getElementById("transferLoss").textContent="- L";
+        lossBox.classList.remove("loss-positive","loss-negative");
+        status.textContent="[AUDIT SONDING] "+error.message+" • Input flow meter tetap dipertahankan.";
         renderTransferCopyPreview(null);
         return null;
     }
