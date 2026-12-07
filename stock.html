@@ -5682,10 +5682,11 @@ async function saveTransfer(){
 
     if(Math.abs(lossQty)>lossLimit){
         const lanjut=confirm(
-            "[PERINGATAN] SELISIH TRANSFER PERLU DICEK\n\n"+
-            "Keluar menurut sounding "+source_storage+": "+fmt(measurement.sourceQty)+"\n"+
-            "Masuk "+destination_storage+": "+fmt(qty)+"\n"+
-            "Selisih sumber vs tujuan/loss: "+fmtSigned(lossQty)+"\n\n"+
+            "[PERINGATAN] SELISIH SONDING TRANSFER PERLU DICEK\n\n"+
+            "Qty flow meter (basis stock): "+fmt(qty)+" L\n"+
+            "Turun menurut sounding "+source_storage+": "+fmt(measurement.sourceQty)+" L\n"+
+            "Masuk menurut sounding "+destination_storage+": "+fmt(measurement.destinationQty)+" L\n"+
+            "Selisih sounding sumber vs tujuan (audit): "+fmtSigned(lossQty)+" L\n\n"+
             "Tetap simpan untuk audit?"
         );
         if(!lanjut)return;
