@@ -261,6 +261,36 @@ tbody tr:hover{background:#f8fafc}
             <div class="status" id="unitSaveStatus"></div>
         </div>
 
+        <div class="panel" id="bulkUnitPanel">
+            <h3>2. Daftarkan Banyak Unit (Bulk Register)</h3>
+            <div class="info">Tempel data dari Excel: <b>CODE UNIT</b> lalu <b>EGI / TIPE UNIT</b>. Bisa juga tambah kolom CODE ELLIPS. Satu unit per baris. Sistem hanya menambahkan unit baru; data unit yang sudah ada tidak akan ditimpa.</div>
+            <div class="bulk-capacity-layout">
+                <div>
+                    <label>Data Unit Massal</label>
+                    <textarea id="bulkUnitInput" style="min-height:190px" placeholder="DT7441&#9;KOMATSU HD785-7&#10;DT7442&#9;KOMATSU HD785-7&#10;EX241&#9;KOMATSU PC200"></textarea>
+                    <div style="font-size:10px;color:#64748b;margin-top:6px">Format: CODE UNIT [TAB] EGI [TAB] CODE ELLIPS. Jika CODE ELLIPS kosong, otomatis disamakan dengan CODE UNIT. Baris dengan EGI kosong tetap bisa disimpan, tetapi ditandai untuk dilengkapi.</div>
+                    <div class="bulk-capacity-actions">
+                        <button class="primary" type="button" id="bulkUnitPreviewBtn" onclick="previewBulkUnits()">PREVIEW UNIT</button>
+                        <button class="secondary" type="button" onclick="clearBulkUnits()">BERSIHKAN</button>
+                        <button class="green" type="button" id="bulkUnitSaveBtn" onclick="saveBulkUnits()" disabled>SIMPAN UNIT BARU</button>
+                    </div>
+                    <div class="bulk-capacity-summary">
+                        <span class="bulk-chip">Baris: <b id="bulkUnitTotal" style="margin-left:4px">0</b></span>
+                        <span class="bulk-chip">Siap: <b id="bulkUnitReady" style="margin-left:4px">0</b></span>
+                        <span class="bulk-chip">Duplikat: <b id="bulkUnitDuplicate" style="margin-left:4px">0</b></span>
+                        <span class="bulk-chip">EGI kosong: <b id="bulkUnitNoEgi" style="margin-left:4px">0</b></span>
+                    </div>
+                    <div class="status" id="bulkUnitStatus"></div>
+                </div>
+                <div class="bulk-capacity-preview">
+                    <table>
+                        <thead><tr><th>UNIT</th><th>EGI</th><th>CODE ELLIPS</th><th>STATUS</th></tr></thead>
+                        <tbody id="bulkUnitBody"><tr><td colspan="4">Tempel data lalu tekan PREVIEW.</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
         <div class="panel" id="bulkCapacityPanel">
             <h3>2. Isi Kapasitas Banyak Unit</h3>
             <div class="info">Tempel dua kolom: <b>CODE UNIT</b> dan <b>KAPASITAS LITER</b>. Sistem hanya menyimpan unit valid setelah preview. Tidak ada kapasitas yang ditebak otomatis.</div>
@@ -1748,6 +1778,101 @@ Data histori logsheet lama tidak akan dihapus.`);
     document.getElementById("actualHm").value="";
     await checkUnit();
 }
+
+/* ===== BULK UNIT REGISTER: insert-only, no overwrite of existing master rows ===== */
+let BULK_UNIT_ROWS=[];
+function parseBulkUnitRows(){
+    const raw=document.getElementById("bulkUnitInput")?.value||"";
+    const lines=raw.split(/\r?\n/).map((line,index)=>({line:index+1,raw:line.trim()})).filter(x=>x.raw);
+    const parsed=lines.map(item=>{
+        let cols;
+        if(item.raw.includes("\\t")) cols=item.raw.split("\\t");
+        else if(item.raw.includes("|")) cols=item.raw.split("|");
+        else if(item.raw.includes(";")) cols=item.raw.split(";");
+        else cols=item.raw.split(/\\s{2,}/);
+        const code=normalizeUnit(cols[0]||"");
+        const egi=String(cols[1]||"").trim().toUpperCase();
+        const ellipse=normalizeUnit(cols[2]||"")||code;
+        const valid=!!code&&/^[A-Z0-9-]+$/.test(code);
+        return {line:item.line,code,egi,ellipse,valid,blocking:!valid,status:valid?"":"FORMAT TIDAK VALID"};
+    });
+    const counts=new Map();
+    parsed.forEach(row=>{if(row.code)counts.set(row.code,(counts.get(row.code)||0)+1)});
+    parsed.forEach(row=>{
+        if(row.blocking)return;
+        if((counts.get(row.code)||0)>1){row.blocking=true;row.status="DUPLIKAT INPUT";return}
+        if(UNIT_MASTER_ROWS.some(existing=>existing.code_unit===row.code)){
+            row.blocking=true;row.status="SUDAH ADA DI MASTER";return;
+        }
+        row.status=row.egi?"SIAP DIDAFTARKAN":"SIAP • EGI KOSONG";
+        row.actionable=true;
+    });
+    return parsed;
+}
+function renderBulkUnitPreview(){
+    const body=document.getElementById("bulkUnitBody");
+    const rows=BULK_UNIT_ROWS;
+    const ready=rows.filter(r=>r.actionable).length;
+    const duplicates=rows.filter(r=>r.status.includes("DUPLIKAT")||r.status.includes("SUDAH ADA")).length;
+    const noEgi=rows.filter(r=>r.actionable&&!r.egi).length;
+    document.getElementById("bulkUnitTotal").textContent=rows.length;
+    document.getElementById("bulkUnitReady").textContent=ready;
+    document.getElementById("bulkUnitDuplicate").textContent=duplicates;
+    document.getElementById("bulkUnitNoEgi").textContent=noEgi;
+    document.getElementById("bulkUnitSaveBtn").disabled=!ready;
+    body.innerHTML=rows.length?rows.map(r=>`<tr>
+        <td><b>${esc(r.code||"-")}</b></td><td>${esc(r.egi||"BELUM DIISI")}</td>
+        <td>${esc(r.ellipse||"-")}</td>
+        <td class="${r.blocking?"bad":(!r.egi?"warn":"ok")}">${esc(r.status)}</td>
+    </tr>`).join(""):'<tr><td colspan="4">Belum ada data.</td></tr>';
+}
+function previewBulkUnits(){
+    BULK_UNIT_ROWS=parseBulkUnitRows();
+    renderBulkUnitPreview();
+    const ready=BULK_UNIT_ROWS.filter(r=>r.actionable).length;
+    document.getElementById("bulkUnitStatus").textContent=ready
+        ? `Preview selesai. ${ready} unit baru siap didaftarkan; unit duplikat akan dilewati.`
+        : "Tidak ada unit baru yang valid untuk disimpan.";
+}
+function clearBulkUnits(){
+    document.getElementById("bulkUnitInput").value="";
+    document.getElementById("bulkUnitStatus").textContent="";
+    BULK_UNIT_ROWS=[];
+    renderBulkUnitPreview();
+}
+async function saveBulkUnits(){
+    const rows=BULK_UNIT_ROWS.filter(r=>r.actionable);
+    if(!rows.length){alert("Belum ada unit valid. Tekan PREVIEW terlebih dahulu.");return}
+    const noEgi=rows.filter(r=>!r.egi).length;
+    const sample=rows.slice(0,10).map(r=>r.code+(r.egi?" — "+r.egi:" — EGI BELUM DIISI")).join("\\n");
+    if(!confirm(`DAFTARKAN ${rows.length} UNIT BARU?\\n\\n${sample}${rows.length>10?"\\n... dan "+(rows.length-10)+" unit lainnya":""}\\n\\nUnit yang sudah ada tidak akan ditimpa.${noEgi?"\\n\\nPerhatian: "+noEgi+" unit belum memiliki EGI.":""}`))return;
+    const btn=document.getElementById("bulkUnitSaveBtn");
+    const status=document.getElementById("bulkUnitStatus");
+    btn.disabled=true;
+    status.textContent=`Menyimpan ${rows.length} unit...`;
+    const payload=rows.map(r=>({
+        code_unit:r.code,egi:r.egi,code_ellips:r.ellipse,active:true,note:"Didaftarkan melalui Bulk Register",
+        qr_generated:false,qr_generated_at:null,qr_generated_by_name:null,
+        operator_checkin_required:true,hm_required:true
+    }));
+    try{
+        // insert (not upsert) prevents accidental overwrite if another admin adds a unit meanwhile.
+        const {error}=await db.from("unit_master").insert(payload);
+        if(error)throw error;
+        await loadUnitMaster();
+        const saved=rows.length;
+        document.getElementById("bulkUnitInput").value="";
+        BULK_UNIT_ROWS=[];
+        renderBulkUnitPreview();
+        status.textContent=`Berhasil mendaftarkan ${saved} unit baru ke Master Unit.`;
+    }catch(error){
+        status.textContent="Gagal menyimpan unit massal: "+error.message+". Data input tetap dipertahankan. Muat ulang daftar master lalu PREVIEW kembali.";
+        await loadUnitMaster();
+    }finally{
+        btn.disabled=false;
+    }
+}
+
 document.addEventListener("kpp-auth-ready",()=>{
     const el=document.getElementById("bulkOperator");
     if(el&&!el.value)el.value=window.KPP_PROFILE?.display_name||"";
