@@ -1923,11 +1923,11 @@ th{background:#f8fafc;color:#475569}
 
         <div>
             <label>Flow Meter Awal Transfer (Liter)</label>
-            <input type="number" id="transferMeterStart" min="0" step="0.1" inputmode="decimal" oninput="updateTransferCalculation()" placeholder="Angka meter sebelum transfer">
+            <input type="number" id="transferMeterStart" min="0" step="0.1" inputmode="decimal" oninput="updateFlowMeterCalculation();updateTransferCalculation()" placeholder="Angka meter sebelum transfer">
         </div>
         <div>
             <label>Flow Meter Akhir Transfer (Liter)</label>
-            <input type="number" id="transferMeterEnd" min="0" step="0.1" inputmode="decimal" oninput="updateTransferCalculation()" placeholder="Angka meter setelah transfer">
+            <input type="number" id="transferMeterEnd" min="0" step="0.1" inputmode="decimal" oninput="updateFlowMeterCalculation();updateTransferCalculation()" placeholder="Angka meter setelah transfer">
         </div>
         <div>
             <label id="transferQtyLabel">Qty Transfer Menurut Flow Meter (Liter)</label>
@@ -4098,6 +4098,30 @@ function clearTransferMeasurements(){
     document.getElementById("transferDestinationAfterLiters").textContent="- L";
     document.getElementById("transferLoss").textContent="- L";
     document.getElementById("transferLossBox").classList.remove("loss-positive","loss-negative");
+}
+
+function updateFlowMeterCalculation(){
+    const startField=document.getElementById("transferMeterStart");
+    const endField=document.getElementById("transferMeterEnd");
+    const qtyField=document.getElementById("transferQty");
+    const status=document.getElementById("transferStatus");
+    if(!startField || !endField || !qtyField)return null;
+
+    const startText=String(startField.value??"").trim();
+    const endText=String(endField.value??"").trim();
+    const start=startText===""?null:parseFloat(startText);
+    const end=endText===""?null:parseFloat(endText);
+    const validStart=start!==null && Number.isFinite(start) && start>=0;
+    const validEnd=end!==null && Number.isFinite(end) && end>=0;
+    const qty=validStart && validEnd && end>start?r1(end-start):null;
+
+    qtyField.value=qty===null?"":String(qty);
+    if(status && (startText!=="" || endText!=="")){
+        status.textContent=qty===null
+            ?"Flow meter: isi angka awal dan akhir; angka akhir harus lebih besar."
+            :"Flow meter otomatis: "+fmt(qty);
+    }
+    return qty;
 }
 
 function updateTransferCalculation(){
