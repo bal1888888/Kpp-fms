@@ -4137,7 +4137,6 @@ function updateTransferCalculation(){
 
         if(destinationBefore && destinationAfter){
             destinationQty=r1(destinationAfter.liters-destinationBefore.liters);
-            qtyInput.value=destinationQty>0?destinationQty:"";
             document.getElementById("transferDestinationMeasured").textContent=fmtSigned(destinationQty);
             parts.push(
                 destinationQty>0
@@ -4145,7 +4144,6 @@ function updateTransferCalculation(){
                     : `Sonding ${destination} sesudah harus lebih tinggi dari sebelum`
             );
         }else{
-            qtyInput.value="";
             document.getElementById("transferDestinationMeasured").textContent="- L";
         }
 
