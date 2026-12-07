@@ -1,6 +1,8 @@
 /* Read-only reconciliation for per-shift stock closing audits. No database writes. */
 (function(root) {
   "use strict";
+  const number=v=>v===null||v===undefined||String(v).trim()===""?null:(Number.isFinite(Number(v))?Number(v):null);
+  const rounded=v=>Math.round((v+Number.EPSILON)*1000000)/1000000;
   const value=v=>Number(v||0);
   const code=v=>String(v||"").trim().toUpperCase();
   const warehouse=v=>code(v).replace(/^WH\s*/,"").replace(/\s+/g,"");
