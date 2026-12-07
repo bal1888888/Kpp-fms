@@ -6308,13 +6308,32 @@ document.addEventListener("kpp-auth-ready",async(event)=>{
     }
     tools.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>selectView(button.dataset.view)));
     list.forEach(panel=>{
-      const title=panel.querySelector(":scope > h3");if(!title)return;
-      const head=document.createElement("div");head.className="workflow-panel-head";panel.insertBefore(head,title);head.appendChild(title);
-      const btn=document.createElement("button");btn.type="button";btn.className="workflow-toggle-btn";head.appendChild(btn);
+      // Closing already has a title row containing the separate history action.
+      // Reuse that row so its collapse control does not replace the history button.
+      const title=panel.querySelector(":scope > h3") ||
+        panel.querySelector(":scope > .panel-title-row > h3");
+      if(!title)return;
+      let head;
+      if(title.parentElement.classList.contains("panel-title-row")){
+        head=title.parentElement;
+        head.classList.add("workflow-panel-head");
+      }else{
+        head=document.createElement("div");
+        head.className="workflow-panel-head";
+        panel.insertBefore(head,title);
+        head.appendChild(title);
+      }
+      const btn=document.createElement("button");
+      btn.type="button";
+      btn.className="workflow-toggle-btn";
+      btn.textContent="SEMBUNYIKAN";
+      btn.setAttribute("aria-label","Sembunyikan atau tampilkan panel "+(title.textContent||""));
+      head.appendChild(btn);
       const initial=hasSaved?prefs[panel.dataset.step]===true:isMobile();
       setCollapsed(panel,initial,{persist:false});
       const toggle=()=>setCollapsed(panel,!panel.classList.contains("is-collapsed"),{persist:true,focus:true});
-      btn.addEventListener("click",e=>{e.stopPropagation();toggle()});head.addEventListener("click",toggle);
+      btn.addEventListener("click",e=>{e.stopPropagation();toggle()});
+      head.addEventListener("click",e=>{if(e.target.closest("button"))return;toggle()});
     });
     if(!hasSaved&&!isMobile())list.forEach(panel=>setCollapsed(panel,false,{persist:false}));
     let savedView="all";try{savedView=localStorage.getItem(VIEW_KEY)||"all"}catch{}
