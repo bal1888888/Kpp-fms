@@ -35,13 +35,13 @@ test('both pages load shared module and show identical H-1 working qty and perce
   assert.match(text,/23\/10\/2026/);assert.match(text,/LOSS -20 LTR \(10%\)/);
   if(page==='dashboard.html'){assert.match(text,/Total Working Gain \/ Loss Harian/);assert.match(text,/Working Gain \/ Loss Harian • Shift 1/);assert.match(text,/Working Gain \/ Loss Harian • Shift 2/);assert.equal(h.document.getElementById('dailyLossPanel').children[1].children.length,5);}
   else {assert.equal(h.document.getElementById('dailyLossPanel').children[1].children.length,5);assert.match(text,/Working Gain \/ Loss Harian • Shift 1/);assert.match(text,/Working Gain \/ Loss Harian • Shift 2/);}
-  if(page==='daily-report.html'){const copy=h.document.getElementById('reportText').textContent;assert.match(copy,/WORKING GAIN / LOSS HARIAN = LOSS -20 LTR \(10%\)/);assert.match(copy,/SHIFT 1 = LOSS -10 LTR \(10%\)/);assert.match(copy,/SHIFT 2 = LOSS -10 LTR \(10%\)/);assert.equal(h.document.getElementById('copyBtn').disabled,false);}
+  if(page==='daily-report.html'){const copy=h.document.getElementById('reportText').textContent;assert.match(copy,/WORKING GAIN \/ LOSS HARIAN = LOSS -20 LTR \(10%\)/);assert.match(copy,/SHIFT 1 = LOSS -10 LTR \(10%\)/);assert.match(copy,/SHIFT 2 = LOSS -10 LTR \(10%\)/);assert.equal(h.document.getElementById('copyBtn').disabled,false);}
  }
 });
 test('failed loss query preserves report but copies explicit unavailable status',async()=>{
  const h=harness('daily-report.html');h.failLoss=true;await h.loadReport();
- assert.match(h.document.getElementById('reportText').textContent,/WORKING GAIN / LOSS HARIAN = Gagal memuat/);
- assert.doesNotMatch(h.document.getElementById('reportText').textContent,/WORKING GAIN / LOSS = (?:LOSS|BALANCE) 0/);
+ assert.match(h.document.getElementById('reportText').textContent,/WORKING GAIN \/ LOSS HARIAN = Gagal memuat/);
+ assert.doesNotMatch(h.document.getElementById('reportText').textContent,/WORKING GAIN \/ LOSS = (?:LOSS|BALANCE) 0/);
 });
 test('refresh clears stale report, blocks copy and an older date response cannot overwrite latest report',async()=>{
  const h=harness('daily-report.html');await h.loadReport();
@@ -55,7 +55,7 @@ test('refresh clears stale report, blocks copy and an older date response cannot
 });
 test('main report query failure leaves copying disabled and no previous numbers',async()=>{
  const h=harness('daily-report.html');await h.loadReport();h.calculateStock=async()=>{throw new Error('stock failed');};await h.loadReport();
- assert.equal(h.document.getElementById('copyBtn').disabled,true);assert.doesNotMatch(h.document.getElementById('reportText').textContent,/WORKING GAIN / LOSS = LOSS/);
+ assert.equal(h.document.getElementById('copyBtn').disabled,true);assert.doesNotMatch(h.document.getElementById('reportText').textContent,/WORKING GAIN \/ LOSS = LOSS/);
 });
 test('Dashboard reads full MTD range and preserves total alongside both shift values',async()=>{
  const h=harness('dashboard.html');h.operationalPeriod=()=>({start:'2026-10-22'});
