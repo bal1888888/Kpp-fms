@@ -3354,7 +3354,9 @@ function copyTransferReport(){
         measurement?.sourceQty>0 &&
         measurement?.sourceBefore && measurement?.sourceAfter &&
         measurement?.sourceSoundingQty>0 &&
-        measurement?.destinationBefore && measurement?.destinationAfter
+        measurement?.destinationBefore && measurement?.destinationAfter &&
+        measurement?.meterStart!==null && measurement?.meterEnd!==null &&
+        measurement?.flowQty>0
     );
     const text=complete?buildTransferCopyReport(measurement):(!hasCurrent?LAST_COPY_REPORTS.transfer:"");
     if(!text){
