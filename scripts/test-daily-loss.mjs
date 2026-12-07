@@ -14,22 +14,22 @@ function fixture(){return {date,master:[],
  fuels:[{shift:'Shift 1',fuel_truck:'FT0073',fuel:200},{shift:'Shift 2',fuel_truck:'FT0073',fuel:200}]};}
 test('daily receipt loss and both-shift working loss have independent correct denominators',()=>{
  const r=api().calculate(fixture());
- assert.equal(r.supply.qty,-9000);assert.equal(r.supply.percent,-90);assert.equal(r.working.qty,25);assert.equal(r.working.percent,6.25);
+ assert.equal(r.supply.qty,-9000);assert.equal(r.supply.percent,-90);assert.equal(r.working.qty,-25);assert.equal(r.working.percent,-6.25);
  assert.equal(r.working.status,'complete');
- assert.match(api().reportText(r),/23\/10\/2026/);assert.match(api().reportText(r),/WORKING LOSS = LOSS 25 LTR \(6,25%\)/);
+ assert.match(api().reportText(r),/23\/10\/2026/);assert.match(api().reportText(r),/WORKING GAIN \/ LOSS = LOSS -25 LTR \(6,25%\)/);
 });
 test('copy report keeps working total and breaks out shift 1 and shift 2 with independent percentages',()=>{
  const r=api().calculate(fixture());
  const text=api().reportText(r);
- assert.match(text,/WORKING LOSS = LOSS 25 LTR \(6,25%\)\n  SHIFT 1 = LOSS 15 LTR \(7,5%\)\n  SHIFT 2 = LOSS 10 LTR \(5%\)/);
+ assert.match(text,/WORKING GAIN \/ LOSS = LOSS -25 LTR \(6,25%\)\n  SHIFT 1 = LOSS -15 LTR \(7,5%\)\n  SHIFT 2 = LOSS -10 LTR \(5%\)/);
  const f=fixture();f.closings[1].actual_qty=1005;
  const gain=api().reportText(api().calculate(f));
- assert.match(gain,/WORKING LOSS = GAIN 5 LTR \(1,25%\)/);
- assert.match(gain,/SHIFT 2 = GAIN 20 LTR \(10%\)/);
+ assert.match(gain,/WORKING GAIN \/ LOSS = GAIN \+5 LTR \(1,25%\)/);
+ assert.match(gain,/SHIFT 2 = GAIN \+20 LTR \(10%\)/);
  const missing=fixture();missing.closings.pop();
  const incomplete=api().reportText(api().calculate(missing));
- assert.match(incomplete,/WORKING LOSS = Belum lengkap/);
- assert.match(incomplete,/SHIFT 1 = LOSS 15 LTR \(7,5%\)/);
+ assert.match(incomplete,/WORKING GAIN \/ LOSS = Belum lengkap/);
+ assert.match(incomplete,/SHIFT 1 = LOSS -15 LTR \(7,5%\)/);
  assert.match(incomplete,/SHIFT 2 = Belum lengkap/);
 });
 test('Supply signed gain is positive actual flow - DO and uses weighted DO denominator',()=>{
@@ -39,8 +39,8 @@ test('Supply signed gain is positive actual flow - DO and uses weighted DO denom
  f.closings[1].actual_qty+=9060;
  const r=api().calculate(f);
  assert.equal(r.supply.qty,150);assert.equal(r.supply.percent,0.75);
- assert.equal(r.working.qty,-5);
- assert.match(api().reportText(r),/SUPPLY LOSS = GAIN 150 LTR \(0,75%\)/);
+ assert.equal(r.working.qty,5);
+ assert.match(api().reportText(r),/SUPPLY GAIN \/ LOSS = GAIN \+150 LTR \(0,75%\)/);
 });
 test('missing either shift, one tank, malformed values or duplicate snapshot is incomplete',()=>{
  for(const mutate of [f=>f.closings.pop(),f=>f.openings.pop(),f=>f.openings[0].qty=null,f=>f.closings[1].actual_qty='',f=>f.closings.push({...f.closings[0]}),f=>f.movements.push({shift:2,jenis:'TRANSFER',source_storage:'MT06',destination_storage:'FT0073',qty:10}),f=>f.fuels[0].shift=3,f=>f.fuels[0].fuel='oops']){
@@ -71,8 +71,8 @@ test('measured transfer is counted once and duplicate fuel ignored; revised ledg
  f.movements.push({shift:1,jenis:'TRANSFER',source_storage:'MT01',destination_storage:'FT0073',source_measured_qty:100,destination_measured_qty:95,qty:100});
  f.closings[0].actual_qty+=95;f.openings[1].qty+=95;f.closings[1].actual_qty+=95;
  f.fuels.push({...f.fuels[0],duplicate_of_id:42});f.closings[0].system_qty=999999;
- assert.equal(api().calculate(f).working.qty,25);
- f.fuels.push({shift:2,fuel_truck:'FT0073',fuel:5});assert.equal(api().calculate(f).working.qty,20);
+ assert.equal(api().calculate(f).working.qty,-25);
+ f.fuels.push({shift:2,fuel_truck:'FT0073',fuel:5});assert.equal(api().calculate(f).working.qty,-30);
 });
 test('historical FT codes and warehouse mapping supported; unmapped fuel blocks working total',()=>{
  const f=fixture();f.master=[{code:'FT0073',storage_type:'FT',warehouse:'WH FT02',active:false}];
@@ -131,14 +131,14 @@ test('MTD preserves total and splits working shifts with weighted own-shift perc
  assert.equal(typeof api().calculatePeriod,'function');
  const r=api().calculatePeriod(periodFixture());
  assert.equal(r.supply.qty,-10000);assert.equal(r.supply.percent,-50);
- assert.equal(r.workingByShift[1].qty,35);assert.equal(r.workingByShift[1].percent,3.5);
+ assert.equal(r.workingByShift[1].qty,-35);assert.equal(r.workingByShift[1].percent,-3.5);
  assert.equal(r.workingByShift[2].qty,0);assert.equal(r.workingByShift[2].percent,0);
- assert.equal(r.working.qty,35);assert.equal(r.working.percent,2.692308);
+ assert.equal(r.working.qty,-35);assert.equal(r.working.percent,-2.692308);
 });
 test('MTD incomplete shift does not hide the other shift or supply; total stays incomplete',()=>{
  const f=periodFixture();f.closings=f.closings.filter(r=>!(r.shift===2&&r.tanggal==='2026-10-23'));
  const r=api().calculatePeriod(f);
- assert.equal(r.workingByShift[1].qty,35);assert.equal(r.workingByShift[1].status,'complete');
+ assert.equal(r.workingByShift[1].qty,-35);assert.equal(r.workingByShift[1].status,'complete');
  assert.equal(r.workingByShift[2].qty,null);assert.match(r.workingByShift[2].note,/1\/2/);
  assert.equal(r.working.qty,null);assert.equal(r.supply.qty,-10000);
 });
@@ -150,7 +150,7 @@ test('MTD missing whole day is incomplete, not a zero-loss day',()=>{
 test('MTD retains gain and unavailable percent with zero own-shift usage',()=>{
  const f=periodFixture();f.fuels=f.fuels.filter(r=>Number(r.shift)!==2 && r.shift!=='Shift 2');
  f.closings.filter(r=>r.shift===2).forEach(r=>r.actual_qty=99999);
- const r=api().calculatePeriod(f);assert.ok(r.workingByShift[2].qty<0);assert.equal(r.workingByShift[2].percent,null);
+ const r=api().calculatePeriod(f);assert.ok(r.workingByShift[2].qty>0);assert.equal(r.workingByShift[2].percent,null);
 });
 test('period loader pages three range queries and does not re-fetch existing fuel',async()=>{
  const f=periodFixture();const calls=[];
@@ -159,7 +159,7 @@ test('period loader pages three range queries and does not re-fetch existing fue
  const rows=table==='stock_opening'?f.openings:table==='stock_closing'?f.closings:f.movements;return {data:rows.slice(a,b+1)};
  }};}};
  const r=await api().loadPeriod(db,f.startDate,f.endDate,f.fuels,f.master);
- assert.equal(r.working.qty,35);assert.equal(calls.length,3);
+ assert.equal(r.working.qty,-35);assert.equal(calls.length,3);
  for(const q of calls){assert.equal(q.order,'id');assert.deepEqual(q.filters,[['gte','tanggal',f.startDate],['lte','tanggal',f.endDate]]);}
 });
 test('Dashboard combines MTD supply with H-1 working total and independent shifts',()=>{
@@ -169,16 +169,16 @@ test('Dashboard combines MTD supply with H-1 working total and independent shift
  assert.equal(r.workingDate,'2026-10-23');
  // Dashboard keeps MTD aggregates separate from the selected H-1 daily result.
  assert.equal(r.working.qty,35);assert.equal(r.working.percent,2.692308);
- assert.equal(r.dailyWorking.qty,10);
- assert.equal(r.dailyWorkingByShift[1].qty,20);assert.equal(r.dailyWorkingByShift[1].percent,2.5);
- assert.equal(r.dailyWorkingByShift[2].qty,-10);assert.equal(r.dailyWorkingByShift[2].percent,-10);
+ assert.equal(r.dailyWorking.qty,-10);
+ assert.equal(r.dailyWorkingByShift[1].qty,-20);assert.equal(r.dailyWorkingByShift[1].percent,-2.5);
+ assert.equal(r.dailyWorkingByShift[2].qty,10);assert.equal(r.dailyWorkingByShift[2].percent,10);
 });
 test('missing older closing does not hide completed H-1 working results',()=>{
  const f=periodFixture();f.closings=f.closings.filter(r=>r.tanggal===f.endDate);
  const r=api().calculateDashboard(f);
  assert.equal(r.working.status,'incomplete'); // MTD remains incomplete because an older day is missing.
  assert.equal(r.dailyWorking.status,'complete'); // H-1 is independently complete.
- assert.equal(r.dailyWorking.qty,10);assert.equal(r.supply.qty,-10000);
+ assert.equal(r.dailyWorking.qty,-10);assert.equal(r.supply.qty,-10000);
 });
 
 test('one DO split across MT and FT uses DO only once; unfinished DO never generates fake loss',()=>{
@@ -195,8 +195,8 @@ test('one DO split across MT and FT uses DO only once; unfinished DO never gener
  assert.equal(result.supply.qty,-50);
  assert.equal(result.supply.base,16000);
  assert.equal(result.supply.percent,-0.3125);
- assert.match(api().reportText({date:'2026-10-27',supply:result.supply,working:{status:'incomplete',note:'Belum lengkap'},workingByShift:{}}),/LOSS 50 LTR \(0,31%\)/);
+ assert.match(api().reportText({date:'2026-10-27',supply:result.supply,working:{status:'incomplete',note:'Belum lengkap'},workingByShift:{}}),/LOSS -50 LTR \(0,31%\)/);
  movements[1].transporter_measured_qty=6500;
  assert.equal(api().calculatePeriod({...basic,movements}).supply.qty,100);
- assert.match(api().reportText({date:'2026-10-27',supply:api().calculatePeriod({...basic,movements}).supply,working:{status:'incomplete',note:'Belum lengkap'},workingByShift:{}}),/GAIN 100 LTR \(0,63%\)/);
+ assert.match(api().reportText({date:'2026-10-27',supply:api().calculatePeriod({...basic,movements}).supply,working:{status:'incomplete',note:'Belum lengkap'},workingByShift:{}}),/GAIN \+100 LTR \(0,63%\)/);
 });
