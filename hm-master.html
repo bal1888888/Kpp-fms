@@ -1786,10 +1786,10 @@ function parseBulkUnitRows(){
     const lines=raw.split(/\r?\n/).map((line,index)=>({line:index+1,raw:line.trim()})).filter(x=>x.raw);
     const parsed=lines.map(item=>{
         let cols;
-        if(item.raw.includes("\\t")) cols=item.raw.split("\\t");
+        if(item.raw.includes("\t")) cols=item.raw.split("\t");
         else if(item.raw.includes("|")) cols=item.raw.split("|");
         else if(item.raw.includes(";")) cols=item.raw.split(";");
-        else cols=item.raw.split(/\\s{2,}/);
+        else cols=item.raw.split(/\s{2,}/);
         const code=normalizeUnit(cols[0]||"");
         const egi=String(cols[1]||"").trim().toUpperCase();
         const ellipse=normalizeUnit(cols[2]||"")||code;
