@@ -1974,25 +1974,6 @@ th{background:#f8fafc;color:#475569}
                 <strong id="transferLoss">- L</strong>
             </div>
         </div>
-        <div class="measurement-summary" style="margin-top:8px">
-            <div class="measurement-box">
-                <small>VOLUME TERA SUMBER SEBELUM</small>
-                <strong id="transferSourceBeforeLiters">- L</strong>
-            </div>
-            <div class="measurement-box">
-                <small>VOLUME TERA SUMBER SESUDAH</small>
-                <strong id="transferSourceAfterLiters">- L</strong>
-            </div>
-            <div class="measurement-box">
-                <small>VOLUME TERA TUJUAN SEBELUM</small>
-                <strong id="transferDestinationBeforeLiters">- L</strong>
-            </div>
-            <div class="measurement-box">
-                <small>VOLUME TERA TUJUAN SESUDAH</small>
-                <strong id="transferDestinationAfterLiters">- L</strong>
-            </div>
-        </div>
-        <div class="field-hint">Seluruh volume tera di atas adalah hasil konversi sonding untuk audit fisik. Kuantitas transfer dan perubahan stok sistem tetap mengikuti selisih flow meter.</div>
     </div>
 
     <div class="status" id="transferStatus"></div>
@@ -3163,10 +3144,6 @@ function buildTransferCopyReport(measurement=null,operatorOverride="",dateTimeOv
         `Flow Meter Awal: ${reportLiters(data.meterStart)}`,
         `Flow Meter Akhir: ${reportLiters(data.meterEnd)}`,
         `Qty Transfer (basis flow meter): ${reportLiters(data.flowQty)}`,
-        `Tera ${source} sebelum: ${reportLiters(data.sourceBefore?.liters)}`,
-        `Tera ${source} sesudah: ${reportLiters(data.sourceAfter?.liters)}`,
-        `Tera ${destination} sebelum: ${reportLiters(data.destinationBefore?.liters)}`,
-        `Tera ${destination} sesudah: ${reportLiters(data.destinationAfter?.liters)}`,
         `Turun Menurut Tera ${source} (audit): ${reportLiters(data.sourceQty)}`,
         `Masuk Menurut Tera ${destination} (audit): ${reportLiters(data.destinationQty)}`,
         `Selisih Tera Sumber vs Tujuan (audit): ${reportSignedLiters(loss)}`
@@ -4092,10 +4069,6 @@ function clearTransferMeasurements(){
     document.getElementById("transferSourceSoundingQty").value="";
     document.getElementById("transferSourceSoundingMeasured").textContent="- L";
     document.getElementById("transferDestinationMeasured").textContent="- L";
-    document.getElementById("transferSourceBeforeLiters").textContent="- L";
-    document.getElementById("transferSourceAfterLiters").textContent="- L";
-    document.getElementById("transferDestinationBeforeLiters").textContent="- L";
-    document.getElementById("transferDestinationAfterLiters").textContent="- L";
     document.getElementById("transferLoss").textContent="- L";
     document.getElementById("transferLossBox").classList.remove("loss-positive","loss-negative");
 }
@@ -4171,8 +4144,6 @@ function updateTransferCalculation(){
         if(meterStart!==null || meterEnd!==null)parts.push(flowQty!==null?"Flow meter transfer "+fmt(flowQty)+" L":"Flow meter akhir harus lebih besar dari flow meter awal");
         const sourceBefore=teraFromInput(source,"transferSourceHeightBefore");
         const sourceAfter=teraFromInput(source,"transferSourceHeightAfter");
-        document.getElementById("transferSourceBeforeLiters").textContent=sourceBefore?reportLiters(sourceBefore.liters):"- L";
-        document.getElementById("transferSourceAfterLiters").textContent=sourceAfter?reportLiters(sourceAfter.liters):"- L";
         let sourceSoundingQty=null;
 
         if(sourceBefore && sourceAfter){
@@ -4191,8 +4162,6 @@ function updateTransferCalculation(){
 
         const destinationBefore=teraFromInput(destination,"transferDestinationHeightBefore");
         const destinationAfter=teraFromInput(destination,"transferDestinationHeightAfter");
-        document.getElementById("transferDestinationBeforeLiters").textContent=destinationBefore?reportLiters(destinationBefore.liters):"- L";
-        document.getElementById("transferDestinationAfterLiters").textContent=destinationAfter?reportLiters(destinationAfter.liters):"- L";
         let destinationQty=null;
 
         if(destinationBefore && destinationAfter){
@@ -4238,10 +4207,6 @@ function updateTransferCalculation(){
         sourceSoundingQtyInput.value="";
         document.getElementById("transferSourceSoundingMeasured").textContent="- L";
         document.getElementById("transferDestinationMeasured").textContent="- L";
-        document.getElementById("transferSourceBeforeLiters").textContent="- L";
-        document.getElementById("transferSourceAfterLiters").textContent="- L";
-        document.getElementById("transferDestinationBeforeLiters").textContent="- L";
-        document.getElementById("transferDestinationAfterLiters").textContent="- L";
         document.getElementById("transferLoss").textContent="- L";
         lossBox.classList.remove("loss-positive","loss-negative");
         status.textContent="[AUDIT SONDING] "+error.message+" • Input flow meter tetap dipertahankan.";
