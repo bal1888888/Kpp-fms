@@ -1922,8 +1922,16 @@ th{background:#f8fafc;color:#475569}
         </div>
 
         <div>
-            <label id="transferQtyLabel">Qty Masuk Tujuan Menurut Tera (Liter)</label>
-            <input type="number" id="transferQty" class="auto-liter" readonly placeholder="Sesudah - Sebelum">
+            <label>Flow Meter Awal Transfer (Liter)</label>
+            <input type="number" id="transferMeterStart" min="0" step="0.1" inputmode="decimal" oninput="updateTransferCalculation()" placeholder="Angka meter sebelum transfer">
+        </div>
+        <div>
+            <label>Flow Meter Akhir Transfer (Liter)</label>
+            <input type="number" id="transferMeterEnd" min="0" step="0.1" inputmode="decimal" oninput="updateTransferCalculation()" placeholder="Angka meter setelah transfer">
+        </div>
+        <div>
+            <label id="transferQtyLabel">Qty Transfer Menurut Flow Meter (Liter)</label>
+            <input type="number" id="transferQty" class="auto-liter" readonly placeholder="Flow meter akhir - awal">
         </div>
 
         <div>
@@ -3134,9 +3142,12 @@ function buildTransferCopyReport(measurement=null,operatorOverride="",dateTimeOv
         soundingReportBlock(destination,"SETELAH MENERIMA",data.destinationAfter,operator,dateTime),
         "",
         "HASIL TRANSFER",
-        `Keluar Menurut Tera ${source}: ${reportLiters(data.sourceQty)}`,
-        `Masuk Menurut Tera ${destination}: ${reportLiters(data.destinationQty)}`,
-        `Selisih Sumber vs Tujuan / Loss: ${reportSignedLiters(loss)}`
+        `Flow Meter Awal: ${reportLiters(data.meterStart)}`,
+        `Flow Meter Akhir: ${reportLiters(data.meterEnd)}`,
+        `Qty Transfer (basis flow meter): ${reportLiters(data.flowQty)}`,
+        `Turun Menurut Sonding ${source}: ${reportLiters(data.sourceQty)}`,
+        `Masuk Menurut Sonding ${destination}: ${reportLiters(data.destinationQty)}`,
+        `Selisih Sonding Sumber vs Tujuan (audit): ${reportSignedLiters(loss)}`
     ].join("\n");
 }
 
@@ -4052,6 +4063,8 @@ function resetSubmittedTransferForm(){
 }
 function clearTransferMeasurements(){
     document.getElementById("transferQty").value="";
+    document.getElementById("transferMeterStart").value="";
+    document.getElementById("transferMeterEnd").value="";
     document.getElementById("transferSourceSoundingQty").value="";
     document.getElementById("transferSourceSoundingMeasured").textContent="- L";
     document.getElementById("transferDestinationMeasured").textContent="- L";
@@ -4078,11 +4091,11 @@ function updateTransferCalculation(){
     document.getElementById("transferDestinationAfterLabel").textContent=
         `Sonding ${destination} Sesudah Menerima (CM)`;
     document.getElementById("transferQtyLabel").textContent=
-        `Qty Masuk ${destination} Menurut Tera (Liter)`;
+        `Qty Transfer Menurut Flow Meter (Liter)`;
     document.getElementById("transferSourceAuditTitle").textContent=
-        `Audit ${source} ke ${destination} - sounding/tera sebagai patokan`;
+        `Audit ${source} ke ${destination} - flow meter sebagai basis qty, sounding sebagai verifikasi fisik`;
     document.getElementById("transferDestinationSummaryLabel").textContent=
-        `MASUK MENURUT ${destination}`;
+        `MASUK ${destination} MENURUT FLOW METER`;
     document.getElementById("transferSourceSoundingSummaryLabel").textContent=
         `KELUAR MENURUT TERA ${source}`;
     document.getElementById("transferSourceHeightBefore").placeholder=
@@ -4095,6 +4108,11 @@ function updateTransferCalculation(){
         `Sesudah ${destination} menerima`;
     try{
         const parts=[];
+        const meterStart=number(document.getElementById("transferMeterStart").value);
+        const meterEnd=number(document.getElementById("transferMeterEnd").value);
+        const flowQty=meterStart!==null && meterEnd!==null && meterEnd>meterStart?r1(meterEnd-meterStart):null;
+        qtyInput.value=flowQty!==null?flowQty:"";
+        if(meterStart!==null || meterEnd!==null)parts.push(flowQty!==null?"Flow meter transfer "+fmt(flowQty)+" L":"Flow meter akhir harus lebih besar dari flow meter awal");
         const sourceBefore=teraFromInput(source,"transferSourceHeightBefore");
         const sourceAfter=teraFromInput(source,"transferSourceHeightAfter");
         let sourceSoundingQty=null;
@@ -4152,7 +4170,7 @@ function updateTransferCalculation(){
         const result={
             sourceBefore,sourceAfter,sourceSoundingQty,
             destinationBefore,destinationAfter,destinationQty,
-            sourceQty,loss
+            sourceQty,loss,meterStart,meterEnd,flowQty
         };
         renderTransferCopyPreview(result);
         return result;
@@ -5595,7 +5613,7 @@ async function saveTransfer(){
     const source_storage=document.getElementById("transferSource").value;
     const destination_storage=document.getElementById("transferDestination").value;
     const measurement=updateTransferCalculation();
-    const qty=measurement?n(measurement.destinationQty):0;
+    const qty=measurement?n(measurement.flowQty):0;
     let operator=soundingOfficerName()||document.getElementById("transferOperator").value.trim();
 
     if(CURRENT_PROFILE && CURRENT_PROFILE.role==="fuelman"){
@@ -5621,7 +5639,12 @@ async function saveTransfer(){
         return;
     }
 
-    if(qty<=0){
+    if(!(measurement.meterStart!==null && measurement.meterEnd!==null && measurement.flowQty>0)){
+        alert("Isi flow meter awal dan akhir. Flow meter akhir wajib lebih besar dari awal.");
+        return;
+    }
+
+    if(n(measurement.destinationQty)<=0){
         alert(`Sonding ${destination_storage} sesudah harus lebih tinggi dari sebelum menerima.`);
         return;
     }
@@ -5631,7 +5654,7 @@ async function saveTransfer(){
         return;
     }
 
-    if(n(measurement.sourceQty)>n(CURRENT_SYSTEM_STOCK[source_storage])){
+    if(qty>n(CURRENT_SYSTEM_STOCK[source_storage])){
         alert("Transfer tidak boleh melebihi Stock Sistem "+source_storage+". Periksa Opening dan sonding terlebih dahulu.");
         return;
     }
@@ -5703,9 +5726,9 @@ async function saveTransfer(){
         qty,
         operator,
         note:noteParts.join(" | "),
-        calculation_method:"TRANSFER_SOURCE_AND_DESTINATION_TERA",
-        meter_start_liter:null,
-        meter_end_liter:null,
+        calculation_method:"TRANSFER_FLOWMETER_WITH_SOUNDING_AUDIT",
+        meter_start_liter:measurement.meterStart,
+        meter_end_liter:measurement.meterEnd,
         source_height_before_cm:measurement.sourceBefore.matchedHeightCm,
         source_liter_before:measurement.sourceBefore.liters,
         source_height_after_cm:measurement.sourceAfter.matchedHeightCm,
@@ -5714,7 +5737,7 @@ async function saveTransfer(){
         destination_liter_before:measurement.destinationBefore.liters,
         destination_height_after_cm:measurement.destinationAfter.matchedHeightCm,
         destination_liter_after:measurement.destinationAfter.liters,
-        source_measured_qty:measurement.sourceQty,
+        source_measured_qty:qty,
         destination_measured_qty:qty,
         measurement_loss_qty:lossQty,
         tera_version:TERA.version
