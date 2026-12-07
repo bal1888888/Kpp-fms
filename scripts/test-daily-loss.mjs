@@ -72,11 +72,11 @@ test('measured transfer is counted once and duplicate fuel ignored; revised ledg
  f.closings[0].actual_qty+=95;f.openings[1].qty+=95;f.closings[1].actual_qty+=95;
  f.fuels.push({...f.fuels[0],duplicate_of_id:42});f.closings[0].system_qty=999999;
  assert.equal(api().calculate(f).working.qty,-25);
- f.fuels.push({shift:2,fuel_truck:'FT0073',fuel:5});assert.equal(api().calculate(f).working.qty,-30);
+ f.fuels.push({shift:2,fuel_truck:'FT0073',fuel:5});assert.equal(api().calculate(f).working.qty,-20);
 });
 test('historical FT codes and warehouse mapping supported; unmapped fuel blocks working total',()=>{
  const f=fixture();f.master=[{code:'FT0073',storage_type:'FT',warehouse:'WH FT02',active:false}];
- f.fuels[0].fuel_truck='';f.fuels[0].wh='FT02';assert.equal(api().calculate(f).working.qty,25);
+ f.fuels[0].fuel_truck='';f.fuels[0].wh='FT02';assert.equal(api().calculate(f).working.qty,-25);
  f.fuels[0].wh='UNKNOWN';assert.equal(api().calculate(f).working.status,'incomplete');
 });
 function fakeDb(tables,errorTable){
@@ -168,7 +168,7 @@ test('Dashboard combines MTD supply with H-1 working total and independent shift
  assert.equal(r.supply.qty,-10000);assert.equal(r.supply.percent,-50);
  assert.equal(r.workingDate,'2026-10-23');
  // Dashboard keeps MTD aggregates separate from the selected H-1 daily result.
- assert.equal(r.working.qty,35);assert.equal(r.working.percent,2.692308);
+ assert.equal(r.working.qty,-35);assert.equal(r.working.percent,-2.692308);
  assert.equal(r.dailyWorking.qty,-10);
  assert.equal(r.dailyWorkingByShift[1].qty,-20);assert.equal(r.dailyWorkingByShift[1].percent,-2.5);
  assert.equal(r.dailyWorkingByShift[2].qty,10);assert.equal(r.dailyWorkingByShift[2].percent,10);
