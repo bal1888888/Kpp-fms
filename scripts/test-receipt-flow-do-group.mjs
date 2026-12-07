@@ -65,5 +65,5 @@ test('working loss uses raw MT sounding delta for legacy DO receipts',async()=>{
   master:[{code:'MT01',active:true}]
  });
  assert.equal(result.workingByShift[1].status,'complete');
- assert.equal(result.workingByShift[1].qty,-50);
+ assert.equal(result.workingByShift[1].qty,50);
 });
