@@ -1898,7 +1898,7 @@ th{background:#f8fafc;color:#475569}
 <div class="panel workflow-panel transfer-panel" data-step="03">
     <h3>3. Pergerakan / Transfer Antar Storage</h3>
 
-    <div class="note" style="margin-bottom:12px">Transfer memakai sounding/tera sumber dan tujuan.</div>
+    <div class="note" style="margin-bottom:12px">Qty resmi transfer memakai selisih flow meter. Sonding MT dan FT dihitung terpisah sebagai pembanding fisik/audit.</div>
 
     <div class="grid">
         <div>
@@ -3144,9 +3144,9 @@ function buildTransferCopyReport(measurement=null,operatorOverride="",dateTimeOv
         `Flow Meter Awal: ${reportLiters(data.meterStart)}`,
         `Flow Meter Akhir: ${reportLiters(data.meterEnd)}`,
         `Qty Transfer (basis flow meter): ${reportLiters(data.flowQty)}`,
-        `Turun Menurut Tera ${source} (audit): ${reportLiters(data.sourceQty)}`,
-        `Masuk Menurut Tera ${destination} (audit): ${reportLiters(data.destinationQty)}`,
-        `Selisih Tera Sumber vs Tujuan (audit): ${reportSignedLiters(loss)}`
+        `Keluar Menurut Sonding/Tera ${source} (pembanding): ${reportLiters(data.sourceQty)}`,
+        `Masuk Menurut Sonding/Tera ${destination} (pembanding): ${reportLiters(data.destinationQty)}`,
+        `Selisih Sonding ${source} vs ${destination} (audit): ${reportSignedLiters(loss)}`
     ].join("\n");
 }
 
@@ -4120,7 +4120,7 @@ function updateTransferCalculation(){
     document.getElementById("transferSourceAuditTitle").textContent=
         `Audit ${source} ke ${destination} - flow meter sebagai basis qty, sounding sebagai verifikasi fisik`;
     document.getElementById("transferDestinationSummaryLabel").textContent=
-        `MASUK ${destination} MENURUT FLOW METER`;
+        `MASUK MENURUT TERA ${destination} (AUDIT)`;
     document.getElementById("transferSourceSoundingSummaryLabel").textContent=
         `KELUAR MENURUT TERA ${source}`;
     document.getElementById("transferSourceHeightBefore").placeholder=
