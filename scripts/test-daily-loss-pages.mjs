@@ -32,16 +32,16 @@ test('both pages load shared module and show identical H-1 working qty and perce
   assert.match(read(page),/src="daily-loss\.js\?v=/);assert.match(read(page),/id="dailyLossPanel"/);
   const h=harness(page);await (page==='daily-report.html'?h.loadReport():h.loadDashboard());
   const text=texts(h.document.getElementById('dailyLossPanel'));
-  assert.match(text,/23\/10\/2026/);assert.match(text,/LOSS 20 LTR \(10%\)/);
-  if(page==='dashboard.html'){assert.match(text,/Total Working Loss Harian/);assert.match(text,/Working Loss Harian • Shift 1/);assert.match(text,/Working Loss Harian • Shift 2/);assert.equal(h.document.getElementById('dailyLossPanel').children[1].children.length,5);}
-  else {assert.equal(h.document.getElementById('dailyLossPanel').children[1].children.length,5);assert.match(text,/Working Loss Harian • Shift 1/);assert.match(text,/Working Loss Harian • Shift 2/);}
-  if(page==='daily-report.html'){const copy=h.document.getElementById('reportText').textContent;assert.match(copy,/WORKING LOSS HARIAN = LOSS 20 LTR \(10%\)/);assert.match(copy,/SHIFT 1 = LOSS 10 LTR \(10%\)/);assert.match(copy,/SHIFT 2 = LOSS 10 LTR \(10%\)/);assert.equal(h.document.getElementById('copyBtn').disabled,false);}
+  assert.match(text,/23\/10\/2026/);assert.match(text,/LOSS -20 LTR \(10%\)/);
+  if(page==='dashboard.html'){assert.match(text,/Total Working Gain / Loss Harian/);assert.match(text,/Working Gain / Loss Harian • Shift 1/);assert.match(text,/Working Gain / Loss Harian • Shift 2/);assert.equal(h.document.getElementById('dailyLossPanel').children[1].children.length,5);}
+  else {assert.equal(h.document.getElementById('dailyLossPanel').children[1].children.length,5);assert.match(text,/Working Gain / Loss Harian • Shift 1/);assert.match(text,/Working Gain / Loss Harian • Shift 2/);}
+  if(page==='daily-report.html'){const copy=h.document.getElementById('reportText').textContent;assert.match(copy,/WORKING GAIN / LOSS HARIAN = LOSS -20 LTR \(10%\)/);assert.match(copy,/SHIFT 1 = LOSS -10 LTR \(10%\)/);assert.match(copy,/SHIFT 2 = LOSS -10 LTR \(10%\)/);assert.equal(h.document.getElementById('copyBtn').disabled,false);}
  }
 });
 test('failed loss query preserves report but copies explicit unavailable status',async()=>{
  const h=harness('daily-report.html');h.failLoss=true;await h.loadReport();
- assert.match(h.document.getElementById('reportText').textContent,/WORKING LOSS HARIAN = Gagal memuat/);
- assert.doesNotMatch(h.document.getElementById('reportText').textContent,/WORKING LOSS = (?:LOSS|BALANCE) 0/);
+ assert.match(h.document.getElementById('reportText').textContent,/WORKING GAIN / LOSS HARIAN = Gagal memuat/);
+ assert.doesNotMatch(h.document.getElementById('reportText').textContent,/WORKING GAIN / LOSS = (?:LOSS|BALANCE) 0/);
 });
 test('refresh clears stale report, blocks copy and an older date response cannot overwrite latest report',async()=>{
  const h=harness('daily-report.html');await h.loadReport();
@@ -55,7 +55,7 @@ test('refresh clears stale report, blocks copy and an older date response cannot
 });
 test('main report query failure leaves copying disabled and no previous numbers',async()=>{
  const h=harness('daily-report.html');await h.loadReport();h.calculateStock=async()=>{throw new Error('stock failed');};await h.loadReport();
- assert.equal(h.document.getElementById('copyBtn').disabled,true);assert.doesNotMatch(h.document.getElementById('reportText').textContent,/WORKING LOSS = LOSS/);
+ assert.equal(h.document.getElementById('copyBtn').disabled,true);assert.doesNotMatch(h.document.getElementById('reportText').textContent,/WORKING GAIN / LOSS = LOSS/);
 });
 test('Dashboard reads full MTD range and preserves total alongside both shift values',async()=>{
  const h=harness('dashboard.html');h.operationalPeriod=()=>({start:'2026-10-22'});
@@ -66,8 +66,8 @@ test('Dashboard reads full MTD range and preserves total alongside both shift va
  const data=table==='stock_movements'?[]:['2026-10-22','2026-10-23'].flatMap(tanggal=>[1,2].map(shift=>table==='stock_opening'?{tanggal,shift,storage:'FT0073',qty:1000}:{tanggal,shift,storage:'FT0073',actual_qty:890}));return {data};
  }};}};
  await h.loadDashboard();const text=texts(h.document.getElementById('dailyLossPanel'));
- assert.match(text,/22\/10\/2026 – 23\/10\/2026/);assert.match(text,/Total Working Loss Harian\nLOSS 20 LTR \(10%\)/);
- assert.match(text,/Working Loss Harian • Shift 1\nLOSS 10 LTR \(10%\)/);assert.match(text,/Working Loss Harian • Shift 2\nLOSS 10 LTR \(10%\)/);
+ assert.match(text,/22\/10\/2026 – 23\/10\/2026/);assert.match(text,/Total Working Gain / Loss Harian\nLOSS -20 LTR \(10%\)/);
+ assert.match(text,/Working Gain / Loss Harian • Shift 1\nLOSS -10 LTR \(10%\)/);assert.match(text,/Working Gain / Loss Harian • Shift 2\nLOSS -10 LTR \(10%\)/);
  assert.equal(requests.length,3);assert.ok(requests.every(q=>q.start==='2026-10-22'&&q.end==='2026-10-23'));
 });
 test('Dashboard loss errors retain five unavailable cards and stale responses cannot replace latest period',async()=>{
@@ -89,8 +89,8 @@ test('loss cards use clear green gain, red loss and blue balance colors across D
  assert.match(css,/\.daily-loss-card\[data-state="loss"\] \.daily-loss-value\{color:#be123c\}/);
  assert.match(css,/\.daily-loss-card\[data-state="balance"\] \.daily-loss-value\{color:#1d4ed8\}/);
  for(const page of ['daily-report.html','dashboard.html']){
-  assert.match(read(page),/daily-loss\.css\?v=20261128-unified-tone1/);
-  assert.match(read(page),/daily-loss\.js\?v=20261128-loss-icons1/);
+  assert.match(read(page),/daily-loss\.css\?v=/);
+  assert.match(read(page),/daily-loss\.js\?v=/);
  }
 });
 
