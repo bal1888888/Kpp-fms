@@ -4136,9 +4136,13 @@ function updateTransferCalculation(){
         `Sesudah ${destination} menerima`;
     try{
         const parts=[];
-        const meterStart=number(document.getElementById("transferMeterStart").value);
-        const meterEnd=number(document.getElementById("transferMeterEnd").value);
-        const flowQty=meterStart!==null && meterEnd!==null && meterEnd>meterStart?r1(meterEnd-meterStart):null;
+        const meterStartRaw=document.getElementById("transferMeterStart").value;
+        const meterEndRaw=document.getElementById("transferMeterEnd").value;
+        const meterStart=meterStartRaw.trim()===""?null:Number(meterStartRaw);
+        const meterEnd=meterEndRaw.trim()===""?null:Number(meterEndRaw);
+        const validMeterStart=meterStart!==null && Number.isFinite(meterStart) && meterStart>=0;
+        const validMeterEnd=meterEnd!==null && Number.isFinite(meterEnd) && meterEnd>=0;
+        const flowQty=validMeterStart && validMeterEnd && meterEnd>meterStart?r1(meterEnd-meterStart):null;
         qtyInput.value=flowQty!==null?flowQty:"";
         if(meterStart!==null || meterEnd!==null)parts.push(flowQty!==null?"Flow meter transfer "+fmt(flowQty)+" L":"Flow meter akhir harus lebih besar dari flow meter awal");
         const sourceBefore=teraFromInput(source,"transferSourceHeightBefore");
