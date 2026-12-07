@@ -80,7 +80,7 @@ test("non-finite FT destination remains rejected",async()=>{
 });
 test("preflight retains authoritative snapshot, source measurement check, hard capacity, audit and anti-double submit",()=>{
  const save=html.slice(end,html.indexOf('document.addEventListener("kpp-auth-ready"',end));
- assert.match(save,/if\(n\(measurement\.sourceQty\)>n\(CURRENT_SYSTEM_STOCK\[source_storage\]\)\)/);
+ assert.match(save,/if\(qty>n\(CURRENT_SYSTEM_STOCK\[source_storage\]\)\)/);
  assert.match(save,/validateCapacityHard\(/);
  assert.match(save,/confirmNearCapacity\(/);
  assert.match(save,/beginStockSave\(/);
