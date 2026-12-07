@@ -5755,7 +5755,7 @@ async function saveTransfer(){
     document.getElementById("transferStatus").textContent=
         error
             ?"[GAGAL] "+error.message
-            :"[OK] Transfer "+source_storage+" -> "+destination_storage+" tersimpan. Loss "+fmtSigned(lossQty)+" tercatat.";
+            :"[OK] Transfer "+source_storage+" -> "+destination_storage+" tersimpan. Qty flow meter "+fmt(qty)+" L; selisih sounding "+fmtSigned(lossQty)+" L tersimpan sebagai audit.";
 
     if(error){
         await finishStockSave(false,error.message);
