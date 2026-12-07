@@ -10,7 +10,8 @@
     receipt:["receiptDestination","receiptArrivalTime","receiptReference","receiptTransporter","receiptDoQty","receiptDoFinal",
       "receiptMeterStart","receiptMeterEnd","receiptTankHeightBefore","receiptTankHeightAfter"],
     transfer:["transferSource","transferDestination","transferDestinationHeightBefore",
-      "transferDestinationHeightAfter","transferSourceHeightBefore","transferSourceHeightAfter"],
+      "transferDestinationHeightAfter","transferSourceHeightBefore","transferSourceHeightAfter",
+      "transferMeterStart","transferMeterEnd"],
     closing:["closingNote","closingRevisionReason","carryForward"]
   };
   const PAIRED=new Set(["openingHeight","receiptTankHeightBefore","receiptTankHeightAfter",
