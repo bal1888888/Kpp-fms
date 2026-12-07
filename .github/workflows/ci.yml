@@ -70,19 +70,13 @@ jobs:
             --set ON_ERROR_STOP=1 \
             --file scripts/postgres-receipt-fixture.sql
 
-      - name: Apply receipt schema prerequisites to disposable PostgreSQL
+      - name: Apply sounding-based receipt migration to disposable PostgreSQL
         env:
           PGPASSWORD: postgres
         run: |
-          for migration in \
-            supabase/migrations/20261025033000_receipt_flowmeter_do_group.sql \
-            supabase/migrations/20261025033500_receipt_do_qty_not_null_guard.sql \
-            supabase/migrations/20261025043000_fix_receipt_do_trigger_old_alias.sql \
-            supabase/migrations/20261202091819_fix_receipt_stock_quantity_from_sounding.sql
-          do
-            psql --host localhost --username postgres --dbname kpp_fms_test \
-              --set ON_ERROR_STOP=1 --file "$migration"
-          done
+          psql --host localhost --username postgres --dbname kpp_fms_test \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/migrations/20261202091819_fix_receipt_stock_quantity_from_sounding.sql
 
       - name: Verify receipt migration behavior
         env:
