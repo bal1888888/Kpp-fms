@@ -147,11 +147,16 @@ if (!operatorCheckinSource.includes('"submit_operator_actual_hm"')) {
 
 const stockPath = path.join(projectRoot, "stock.html");
 const stockSource = fs.readFileSync(stockPath, "utf8");
-if (!stockSource.includes('"TRANSFER_SOURCE_AND_DESTINATION_TERA"')) {
-  fail(stockPath, "transfer baru belum memakai sounding/tera sumber dan tujuan");
+if (!stockSource.includes('"TRANSFER_FLOWMETER_WITH_SOUNDING_AUDIT"')) {
+  fail(stockPath, "transfer baru belum memakai flow meter sebagai basis kuantitas");
 }
-if (stockSource.includes('id="transferMeterStart"') || stockSource.includes('id="transferMeterEnd"')) {
-  fail(stockPath, "flowmeter tidak boleh menjadi input transfer antar storage");
+if (!stockSource.includes('id="transferMeterStart"') || !stockSource.includes('id="transferMeterEnd"')) {
+  fail(stockPath, "input flow meter awal/akhir transfer belum tersedia");
+}
+if (!stockSource.includes("const qty=measurement?n(measurement.flowQty):0;") ||
+    !stockSource.includes("source_measured_qty:qty") ||
+    !stockSource.includes("destination_measured_qty:qty")) {
+  fail(stockPath, "kuantitas keluar/masuk transfer belum disamakan dengan delta flow meter");
 }
 if (
   !stockSource.includes('id="transferSourceHeightBefore"') ||
