@@ -2689,7 +2689,7 @@ async function reviseMeasuredTransferDestination(id){
     if(!latestTransfer || String(latestTransfer.id)!==String(row.id)){alert('Revisi hanya tersedia untuk transaksi TRANSFER paling terakhir. Refresh halaman.');return;}
     const activeFT=STORAGE_ROWS.filter(item=>item.active && item.storage_type==='FT');
     const options=activeFT.map(item=>item.code).filter(code=>code!==row.destination_storage);
-    const suggested=options.includes('FT0077')?'FT0077':(options[0]||'');
+    const suggested=options.includes('FT0075')?'FT0075':(options[0]||'');
     const destination=prompt('Tujuan FT baru. Tujuan saat ini: '+row.destination_storage+'\nPilihan: '+options.join(', '),suggested);
     if(destination===null)return;
     const newDestination=destination.trim().toUpperCase();
@@ -6200,6 +6200,11 @@ function refreshStorageInputs(){
     ["soundingCheckStorage","openingStorage","receiptDestination","transferSource","transferDestination"].forEach(id=>fillStorageSelect(id,false));
     fillStorageSelect("editSource",true);
     fillStorageSelect("editDestination",false);
+    // Default tujuan transfer MT -> FT adalah FT0075 sesuai alur operasional terbaru.
+    const transferDestination=document.getElementById("transferDestination");
+    if(transferDestination && Array.from(transferDestination.options).some(option=>option.value==="FT0075")){
+        transferDestination.value="FT0075";
+    }
     syncTransferDestination();
     updateOpeningConversion();
     updateReceiptCalculation();
