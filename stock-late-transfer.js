@@ -86,8 +86,6 @@
       throw new Error("Lengkapi sounding sebelum/sesudah, baik MT maupun FT.");
     if(!(Number(m.sourceQty)>0)||!(Number(m.destinationQty)>0)||!Number.isFinite(Number(m.loss)))
       throw new Error("Sonding MT harus turun dan FT harus naik dengan qty yang valid.");
-    if(!validateCapacityHard(destination,m.destinationAfter.liters,"Transfer susulan"))
-      throw new Error("Sonding tujuan melewati kapasitas.");
     const operator=soundingOfficerName()||CURRENT_PROFILE?.display_name||CURRENT_PROFILE?.username;
     if(!operator)throw new Error("Identitas akun belum tersedia.");
     const payload={
