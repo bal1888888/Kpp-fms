@@ -5001,7 +5001,11 @@ function updateClosingFromHeight(storage,refreshDifference=true){
     try{
         const tera=teraLookup(storage,heightInput.value);
         actualInput.value=tera.liters;
-        if(info)info.textContent=`${fmtCm(tera.matchedHeightCm)} = ${fmt(tera.liters)}`;
+        if(info){
+            info.textContent=tera.extrapolated
+                ? `ESTIMASI EKSTRAPOLASI (di atas tera resmi 224,1 cm): ${fmtCm(tera.matchedHeightCm)} = ${fmt(tera.liters)} L. Kapasitas nominal 40.000 L; ${tera.overNominalCapacity?"MELEBIHI KAPASITAS.":"belum melewati kapasitas."}`
+                : `${fmtCm(tera.matchedHeightCm)} = ${fmt(tera.liters)} L${tera.overNominalCapacity?" — MELEBIHI KAPASITAS NOMINAL":""}`;
+        }
     }catch(error){
         actualInput.value="";
         if(info)info.textContent="[GAGAL] "+error.message;
@@ -5899,6 +5903,19 @@ async function saveClosing(){
     if(!closingRows.length){
         alert(isRevision?"Tidak ada data Stock Akhir untuk direvisi.":"Semua Stock Closing periode ini sudah tersimpan.");
         return;
+    }
+
+    const estimatedMT=closingRows.filter(row=>row.storage.startsWith("MT") && row.sonding_final_cm>224.1);
+    const overCapacity=closingRows.filter(row=>{
+        const nominal=Number(STORAGE_CAPACITY[row.storage]||0);
+        return nominal>0 && row.actual_qty>nominal;
+    });
+    if(estimatedMT.length || overCapacity.length){
+        const detail=[
+            estimatedMT.length?"Tinggi di atas tera resmi 224,1 cm: "+estimatedMT.map(r=>r.storage+" "+fmtCm(r.sonding_final_cm)+" (estimasi "+fmt(r.actual_qty)+" L)").join(", "):"",
+            overCapacity.length?"Melebihi kapasitas nominal: "+overCapacity.map(r=>r.storage+" "+fmt(r.actual_qty)+" L / "+fmt(STORAGE_CAPACITY[r.storage])+" L").join(", "):""
+        ].filter(Boolean).join("\\n");
+        if(!confirm("PERINGATAN CLOSING\\n\\n"+detail+"\\n\\nNilai estimasi tetap disimpan sebagai hasil perkiraan, bukan tera resmi. Lanjutkan?"))return;
     }
 
     // Nilai tera bisa kebetulan sama dengan sistem. Jangan menganggapnya salah,
