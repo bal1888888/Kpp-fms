@@ -82,10 +82,25 @@
     const curve = CURVES[name];
     const tableMaxHeight = (curve.length - 1) / 10;
     const nominalCapacity = Number(NOMINAL_CAPACITY[key] || 0);
-    // MT curve is officially calibrated only through 224.1 cm. For physical
-    // readings above that point, up to 226 cm, estimate linearly from the
-    // final two tera points. Keep 224.1 cm / 40,000 L as the official limit;
-    // values above nominal capacity are retained and flagged, never clipped.
+    // Official MT tera ends at 224.1 cm. MT04 uses a provisional
+    // field-anchored extrapolation: 225.0 cm = 42,311 L, through 230.0 cm.
+    // The 224.1 cm official point remains unchanged; values above 40,000 L
+    // are retained and flagged, never clipped to nominal capacity.
+    if (key === "MT04" && enteredHeight > tableMaxHeight && enteredHeight <= 230) {
+      const officialLastLiters = Number(curve[curve.length - 1]);
+      const anchorHeight = 225.0;
+      const anchorLiters = 42311;
+      const litersPerCm = (anchorLiters - officialLastLiters) / (anchorHeight - tableMaxHeight);
+      const liters = officialLastLiters + ((enteredHeight - tableMaxHeight) * litersPerCm);
+      return Object.freeze({
+        storage:key,curve:name,enteredHeightCm:enteredHeight,matchedHeightCm:enteredHeight,
+        liters,roundedLiters:Math.round(liters),maxHeightCm:tableMaxHeight,
+        maxLiters:officialLastLiters,nominalCapacity,extrapolated:true,
+        teraStatus:"ESTIMASI_LAPANGAN_MT04_SAMPAI_230_CM",
+        overNominalCapacity:nominalCapacity>0 && liters>nominalCapacity
+      });
+    }
+    // Preserve the existing limited extrapolation for other MT tanks.
     if (name === "MT" && enteredHeight > tableMaxHeight && enteredHeight <= 226) {
       const lastLiters = Number(curve[curve.length - 1]);
       const previousLiters = Number(curve[curve.length - 2]);
