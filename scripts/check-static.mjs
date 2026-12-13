@@ -186,10 +186,12 @@ for (const dynamicPage of ["daily-report.html","fuelman.html","pengisian.html","
 const dashboardPath = path.join(projectRoot, "dashboard.html");
 const dashboardSource = fs.readFileSync(dashboardPath, "utf8");
 if (
-  !dashboardSource.includes("row.source_measured_qty!==null") ||
-  !dashboardSource.includes("row.destination_measured_qty!==null")
+  !dashboardSource.includes("const sourceQty=n(row.qty);") ||
+  !dashboardSource.includes("const destinationQty=n(row.qty);") ||
+  !dashboardSource.includes("stock[row.source_storage]-=sourceQty") ||
+  !dashboardSource.includes("stock[row.destination_storage]+=destinationQty")
 ) {
-  fail(dashboardPath, "dashboard belum menghitung stock transfer dari sounding sumber dan tujuan");
+  fail(dashboardPath, "dashboard belum memakai qty flow meter yang sama untuk transfer keluar dan masuk");
 }
 
 if (failures.length) {
