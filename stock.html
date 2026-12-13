@@ -2771,14 +2771,6 @@ async function saveMovementEdit(){
 
     const projected=projectedStockAfterEdit(oldRow,newRow);
 
-    for(const storage of STORAGES){
-        if(!validateCapacityHard(
-            storage,
-            projected[storage],
-            "Edit transaksi stock"
-        ))return;
-    }
-
     const warnStorage=STORAGES.find(
         storage=>
             projected[storage]!==CURRENT_SYSTEM_STOCK[storage] &&
@@ -5221,7 +5213,6 @@ async function saveOpening(){
 
     const qty=openingTera.liters;
 
-    if(!validateCapacityHard(storage,qty,"Stock Opening"))return;
     if(!confirmNearCapacity(storage,qty,"Stock Opening"))return;
 
     const openingReport=buildOpeningCopyReport(openingTera,localTime());
@@ -5893,12 +5884,6 @@ async function saveClosing(){
             alert("Stock fisik tidak boleh negatif.");
             return;
         }
-
-        if(!validateCapacityHard(
-            storage,
-            actualQty,
-            "Stock Closing"
-        ))return;
 
         const systemQty=n(CURRENT_SYSTEM_STOCK[storage]);
 
