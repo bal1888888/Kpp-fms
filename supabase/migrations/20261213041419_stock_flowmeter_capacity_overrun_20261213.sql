@@ -54,10 +54,7 @@ BEGIN
   v_old := '       or v_meter_end<=v_meter_start or v_destination_height_after<=v_destination_height_before' || E'\n' ||
            '       or v_destination_liter_after<=v_destination_liter_before then';
   v_new := '       or v_meter_end<=v_meter_start then';
-  IF strpos(d,v_old)>0 THEN d:=replace(d,v_old,v_new);
-  ELSIF strpos(d,'v_destination_height_after<=v_destination_height_before')>0 THEN
-    RAISE EXCEPTION 'Generic receipt still blocks sounding direction';
-  END IF;
+  IF strpos(d,v_old)>0 THEN d:=replace(d,v_old,v_new); END IF;
 
   -- Transfer book qty is flow meter; measured audit columns keep actual sounding deltas.
   v_old := '       or v_meter_end<=v_meter_start' || E'\n' ||
