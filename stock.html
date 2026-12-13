@@ -5876,7 +5876,7 @@ async function saveClosing(){
             actual_qty:actualQty,
             difference_qty:actualQty-systemQty,
             operator,
-            note,
+            note:[note,closingTera.extrapolated?`ESTIMASI EKSTRAPOLASI: tinggi ${fmtCm(sondingFinal)} cm di atas batas tera resmi 224,1 cm.`:""].filter(Boolean).join(" | "),
             sonding_height_cm:closingTera.matchedHeightCm,
             sonding_front_cm:sondingFront,
             sonding_rear_cm:sondingRear,
