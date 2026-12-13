@@ -3472,66 +3472,55 @@ function updateReceiptCalculation(){
     document.getElementById("receiptTankHeightAfter").placeholder=
         `Sonding akhir ${destination}`;
 
-    try{
-        const meterStart=startInput.value===""?null:n(startInput.value);
-        const meterEnd=endInput.value===""?null:n(endInput.value);
-        const transporterQty=
-            meterStart===null || meterEnd===null
-                ? null
-                : r1(meterEnd-meterStart);
+    const meterStart=startInput.value===""?null:n(startInput.value);
+    const meterEnd=endInput.value===""?null:n(endInput.value);
+    const transporterQty=
+        meterStart===null || meterEnd===null
+            ? null
+            : r1(meterEnd-meterStart);
 
-        const tankBefore=teraFromInput(destination,"receiptTankHeightBefore");
-        const tankAfter=teraFromInput(destination,"receiptTankHeightAfter");
-        const tankQty=
-            tankBefore && tankAfter
-                ? r1(tankAfter.liters-tankBefore.liters)
-                : null;
-        const loss=
-            transporterQty!==null && tankQty!==null
-                ? r1(transporterQty-tankQty)
-                : null;
+    // Flow-meter quantity is calculated independently. A sounding outside
+    // the tera curve must never erase or block a valid flow-meter delta.
+    const beforeHeight=document.getElementById("receiptTankHeightBefore").value===""?null:n(document.getElementById("receiptTankHeightBefore").value);
+    const afterHeight=document.getElementById("receiptTankHeightAfter").value===""?null:n(document.getElementById("receiptTankHeightAfter").value);
+    let tankBefore=null,tankAfter=null,tankQty=null,loss=null;
+    let soundingWarning="";
 
-        qtyInput.value=transporterQty!==null && transporterQty>0?transporterQty:"";
-        tankQtyInput.value=tankQty!==null?tankQty:"";
-        lossInput.value=loss!==null?loss:"";
-
-        const parts=[];
-        if(transporterQty!==null){
-            parts.push(
-                transporterQty>0
-                    ? `Transporter ${fmt(transporterQty)}`
-                    : "Flowmeter akhir harus lebih besar dari awal"
-            );
-        }
-        if(tankQty!==null){
-            parts.push(
-                `Pembanding sounding ${destination}: ${fmtSigned(tankQty)} L`
-            );
-        }
-        if(loss!==null)parts.push(receiptAuditLabel(loss));
-
-        document.getElementById("receiptStatus").textContent=
-            parts.length?" "+parts.join("  |  "):"";
-
-        const result={
-            meterStart,
-            meterEnd,
-            transporterQty,
-            tankBefore,
-            tankAfter,
-            tankQty,
-            loss
-        };
-        renderReceiptCopyPreview(result);
-        return result;
-    }catch(error){
-        qtyInput.value="";
-        tankQtyInput.value="";
-        lossInput.value="";
-        document.getElementById("receiptStatus").textContent="[GAGAL] "+error.message;
-        renderReceiptCopyPreview(null);
-        return null;
+    if(beforeHeight!==null){
+        try{tankBefore=teraFromInput(destination,"receiptTankHeightBefore");}
+        catch(error){soundingWarning="Sonding awal di luar tabel tera: "+error.message;}
+        if(!tankBefore)tankBefore={matchedHeightCm:beforeHeight,liters:null};
     }
+    if(afterHeight!==null){
+        try{tankAfter=teraFromInput(destination,"receiptTankHeightAfter");}
+        catch(error){soundingWarning=(soundingWarning?soundingWarning+" | ":"")+"Sonding akhir di luar tabel tera: "+error.message;}
+        if(!tankAfter)tankAfter={matchedHeightCm:afterHeight,liters:null};
+    }
+
+    if(tankBefore?.liters!==null && tankBefore?.liters!==undefined &&
+       tankAfter?.liters!==null && tankAfter?.liters!==undefined){
+        tankQty=r1(tankAfter.liters-tankBefore.liters);
+        loss=transporterQty!==null?r1(transporterQty-tankQty):null;
+    }
+
+    qtyInput.value=transporterQty!==null && transporterQty>0?transporterQty:"";
+    tankQtyInput.value=tankQty!==null?tankQty:"";
+    lossInput.value=loss!==null?loss:"";
+
+    const parts=[];
+    if(transporterQty!==null){
+        parts.push(transporterQty>0
+            ?`Flowmeter ${fmt(transporterQty)}`
+            :"Flowmeter akhir harus lebih besar dari awal");
+    }
+    if(tankQty!==null)parts.push(`Pembanding sounding ${destination}: ${fmtSigned(tankQty)} L`);
+    if(loss!==null)parts.push(receiptAuditLabel(loss));
+    if(soundingWarning)parts.push(soundingWarning+"; Qty stok tetap mengikuti flow meter");
+
+    document.getElementById("receiptStatus").textContent=parts.length?" "+parts.join("  |  "):"";
+    const result={meterStart,meterEnd,transporterQty,tankBefore,tankAfter,tankQty,loss};
+    renderReceiptCopyPreview(result);
+    return result;
 }
 
 async function loadTransporterOptions(){
@@ -5373,7 +5362,8 @@ async function saveReceipt(){
         return;
     }
 
-    if(!measurement.tankBefore || !measurement.tankAfter){
+    if(!measurement.tankBefore || !measurement.tankAfter ||
+       measurement.tankBefore.matchedHeightCm===null || measurement.tankAfter.matchedHeightCm===null){
         alert(`Isi sonding ${destination_storage} sebelum dan sesudah bongkar.`);
         return;
     }
@@ -5462,7 +5452,7 @@ async function saveReceipt(){
         operator,
         transporter,
         document_reference,
-        note:`PO/LO ${document_reference||"BELUM DIISI"} | Flowmeter ${measurement.meterStart} -> ${measurement.meterEnd} L | Tangki ${measurement.tankBefore.matchedHeightCm} -> ${measurement.tankAfter.matchedHeightCm} cm`,
+        note:`PO/LO ${document_reference||"BELUM DIISI"} | Flowmeter ${measurement.meterStart} -> ${measurement.meterEnd} L | Tangki ${measurement.tankBefore.matchedHeightCm} -> ${measurement.tankAfter.matchedHeightCm} cm | ${measurement.tankQty===null?"Sounding di luar tabel tera; liter pembanding belum tersedia":"Sounding liter pembanding tersedia"}`,
         calculation_method:"RECEIPT_FLOWMETER_DO",
         meter_start_liter:measurement.meterStart,
         meter_end_liter:measurement.meterEnd,
