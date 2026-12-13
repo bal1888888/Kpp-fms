@@ -83,10 +83,10 @@
     const tableMaxHeight = (curve.length - 1) / 10;
     const nominalCapacity = Number(NOMINAL_CAPACITY[key] || 0);
     // Official MT tera ends at 224.1 cm. MT04 uses a provisional
-    // field-anchored extrapolation: 225.0 cm = 42,311 L, through 230.0 cm.
-    // The 224.1 cm official point remains unchanged; values above 40,000 L
-    // are retained and flagged, never clipped to nominal capacity.
-    if (key === "MT04" && enteredHeight > tableMaxHeight && enteredHeight <= 230) {
+    // field-anchored linear extrapolation anchored at 225.0 cm = 42,311 L.
+    // Continue the same slope for every height above the official table;
+    // never fall back to another tank curve or clip to nominal capacity.
+    if (key === "MT04" && enteredHeight > tableMaxHeight) {
       const officialLastLiters = Number(curve[curve.length - 1]);
       const anchorHeight = 225.0;
       const anchorLiters = 42311;
@@ -96,7 +96,7 @@
         storage:key,curve:name,enteredHeightCm:enteredHeight,matchedHeightCm:enteredHeight,
         liters,roundedLiters:Math.round(liters),maxHeightCm:tableMaxHeight,
         maxLiters:officialLastLiters,nominalCapacity,extrapolated:true,
-        teraStatus:"ESTIMASI_LAPANGAN_MT04_SAMPAI_230_CM",
+        teraStatus:"ESTIMASI_LAPANGAN_MT04_BERKELANJUTAN",
         overNominalCapacity:nominalCapacity>0 && liters>nominalCapacity
       });
     }
