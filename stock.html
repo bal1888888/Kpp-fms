@@ -3103,7 +3103,7 @@ function buildReceiptCopyReport(measurement=null,operatorOverride="",dateTimeOve
         `Flowmeter Awal: ${reportLiters(data.meterStart)}`,
         `Flowmeter Akhir: ${reportLiters(data.meterEnd)}`,
         `Qty Menurut Transporter: ${reportLiters(data.transporterQty)}`,
-        `Aktual Diterima ${destination}: ${reportLiters(data.tankQty)}`,
+        `Pembanding sounding ${destination}: ${data.tankQty===null?"di luar tabel tera":reportLiters(data.tankQty)}`,
         `Receiving Variance (Flow Meter - Sonding): ${reportSignedLiters(data.loss)}`,
         `Qty DO: ${reportLiters(Number(document.getElementById("receiptDoQty").value)||0)}`,
         `Status DO: ${document.getElementById("receiptDoFinal").value==="true"?"BONGKAR SELESAI":"BELUM SELESAI / LANJUT STORAGE LAIN"}`,
