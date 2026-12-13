@@ -177,14 +177,15 @@
     const row=byCode(rows,storage);
     if(!row)throw new Error(`Storage ${normalizeCode(storage)} tidak ada di Master MT/FT.`);
     const profile=row.tera_profile;
-    if(profile==="CUSTOM" && tera.customCurve?.(row.code)){
-      const result=tera.lookup(row.code,height);
-      return {...result,storage:row.code,curve:"CUSTOM",tera_profile:"CUSTOM",tera_source:row.code};
-    }
-    // MT04 needs its own key so tera-data applies the field-anchored extension.
+    // MT04 must always use its own anchored curve, even if Master MT/FT
+    // currently labels its profile CUSTOM or routes other tanks to a donor.
     if(normalizeCode(row.code)==="MT04"){
       const result=tera.lookup(row.code,height);
       return {...result,storage:row.code,curve:profile,tera_profile:profile,tera_source:row.code};
+    }
+    if(profile==="CUSTOM" && tera.customCurve?.(row.code)){
+      const result=tera.lookup(row.code,height);
+      return {...result,storage:row.code,curve:"CUSTOM",tera_profile:"CUSTOM",tera_source:row.code};
     }
     const donor=teraDonorStorage(profile);
     if(!donor)throw new Error(`${row.code} belum memiliki profil sonding/tera. Atur dari Master MT/FT terlebih dahulu.`);
