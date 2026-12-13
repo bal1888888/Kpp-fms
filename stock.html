@@ -3502,7 +3502,7 @@ function updateReceiptCalculation(){
                 : null;
 
         qtyInput.value=transporterQty!==null && transporterQty>0?transporterQty:"";
-        tankQtyInput.value=tankQty!==null && tankQty>0?tankQty:"";
+        tankQtyInput.value=tankQty!==null?tankQty:"";
         lossInput.value=loss!==null?loss:"";
 
         const parts=[];
@@ -3515,9 +3515,7 @@ function updateReceiptCalculation(){
         }
         if(tankQty!==null){
             parts.push(
-                tankQty>0
-                    ? `Pembanding sounding ${destination} ${fmt(tankQty)}`
-                    : `Sonding ${destination} sesudah harus lebih tinggi dari sebelum`
+                `Pembanding sounding ${destination}: ${fmtSigned(tankQty)} L`
             );
         }
         if(loss!==null)parts.push(receiptAuditLabel(loss));
@@ -4148,12 +4146,10 @@ function updateTransferCalculation(){
 
         if(sourceBefore && sourceAfter){
             sourceSoundingQty=r1(sourceBefore.liters-sourceAfter.liters);
-            sourceSoundingQtyInput.value=sourceSoundingQty>0?sourceSoundingQty:"";
+            sourceSoundingQtyInput.value=sourceSoundingQty;
             document.getElementById("transferSourceSoundingMeasured").textContent=fmtSigned(sourceSoundingQty);
             parts.push(
-                sourceSoundingQty>0
-                    ? `Sonding ${source} turun ${fmt(sourceSoundingQty)}`
-                    : `Sonding ${source} sesudah harus lebih rendah dari sebelum`
+                `Pembanding sounding ${source}: ${fmtSigned(sourceSoundingQty)} L`
             );
         }else{
             sourceSoundingQtyInput.value="";
@@ -4168,9 +4164,7 @@ function updateTransferCalculation(){
             destinationQty=r1(destinationAfter.liters-destinationBefore.liters);
             document.getElementById("transferDestinationMeasured").textContent=fmtSigned(destinationQty);
             parts.push(
-                destinationQty>0
-                    ? `${destination} masuk ${fmt(destinationQty)}`
-                    : `Sonding ${destination} sesudah harus lebih tinggi dari sebelum`
+                `Pembanding sounding ${destination}: ${fmtSigned(destinationQty)} L`
             );
         }else{
             document.getElementById("transferDestinationMeasured").textContent="- L";
@@ -5395,11 +5389,6 @@ async function saveReceipt(){
         return;
     }
 
-    if(!measurement.tankQty || measurement.tankQty<=0){
-        alert(`Sonding ${destination_storage} sesudah harus lebih tinggi dari sebelum bongkar.`);
-        return;
-    }
-
     if(!transporter){
         alert("Pilih perusahaan transportir.");
         return;
@@ -5661,18 +5650,8 @@ async function saveTransfer(){
         return;
     }
 
-    if(n(measurement.sourceSoundingQty)<=0){
-        alert(`Sonding ${source_storage} sesudah harus lebih rendah dari sebelum transfer.`);
-        return;
-    }
-
     if(!(measurement.meterStart!==null && measurement.meterEnd!==null && measurement.flowQty>0)){
         alert("Isi flow meter awal dan akhir. Flow meter akhir wajib lebih besar dari awal.");
-        return;
-    }
-
-    if(n(measurement.destinationQty)<=0){
-        alert(`Sonding ${destination_storage} sesudah harus lebih tinggi dari sebelum menerima.`);
         return;
     }
 
@@ -5682,7 +5661,7 @@ async function saveTransfer(){
     }
 
     if(qty>n(CURRENT_SYSTEM_STOCK[source_storage])){
-        alert("Transfer tidak boleh melebihi Stock Sistem "+source_storage+". Periksa Opening dan sonding terlebih dahulu.");
+        alert("Transfer tidak boleh melebihi Stock Sistem "+source_storage+". Periksa saldo sistem sumber terlebih dahulu.");
         return;
     }
 
