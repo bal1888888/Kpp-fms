@@ -4532,14 +4532,8 @@ async function loadStock(){
         }
 
         if(row.jenis==="TRANSFER"){
-            const sourceQty=
-                row.source_measured_qty!==null && row.source_measured_qty!==undefined
-                    ? n(row.source_measured_qty)
-                    : n(row.qty);
-            const destinationQty=
-                row.destination_measured_qty!==null && row.destination_measured_qty!==undefined
-                    ? n(row.destination_measured_qty)
-                    : n(row.qty);
+            const sourceQty=n(row.qty);
+            const destinationQty=n(row.qty);
             if(row.source_storage in stock) stock[row.source_storage]-=sourceQty;
             if(row.destination_storage in stock) stock[row.destination_storage]+=destinationQty;
         }
@@ -4681,16 +4675,9 @@ function formatStockDate(value){
 }
 
 function receiptStockQuantity(row){
-    if(row?.calculation_method==="RECEIPT_FLOWMETER_DO"){
-        const before=row.destination_liter_before===null||row.destination_liter_before===undefined||String(row.destination_liter_before).trim()===""
-            ?null:Number(row.destination_liter_before);
-        const after=row.destination_liter_after===null||row.destination_liter_after===undefined||String(row.destination_liter_after).trim()===""
-            ?null:Number(row.destination_liter_after);
-        if(before===null||after===null||!Number.isFinite(before)||!Number.isFinite(after)||after<=before)return null;
-        return Math.round(((after-before)+Number.EPSILON)*1000000)/1000000;
-    }
-    const qty=row?.destination_measured_qty!==null&&row?.destination_measured_qty!==undefined
-        ?Number(row.destination_measured_qty):Number(row?.qty);
+    // Receipt book quantity is always the flow-meter delta stored in qty.
+    // Sounding liters are optional audit/comparison fields only.
+    const qty=Number(row?.qty);
     return Number.isFinite(qty)&&qty>=0?qty:null;
 }
 
@@ -4759,7 +4746,7 @@ function renderStockReconciliation({tanggal,shift,openingRows,movementRows,fuelR
         <span>${closingComplete
             ? "Selisih closing vs hasil sistem: "+fmtSigned(delta)+" L"
             : missingOpening?"Ada storage yang belum Opening atau sounding penerimaan DO tidak valid. Saldo sistem belum bisa dinilai.":"Closing belum lengkap, jadi selisih fisik belum dinilai."}</span>
-        <span>Rumus: Opening + Penerimaan (sounding DO) + Transfer Net - Pemakaian</span>
+        <span>Rumus: Opening + Penerimaan (Flow Meter) + Transfer Net (Flow Meter) - Pemakaian</span>
       </div>`;
 }
 
