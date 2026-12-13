@@ -65,8 +65,7 @@
     if(reason.length<10||reason.length>500)throw new Error("Alasan koreksi harus 10–500 karakter.");
     const m=updateReceiptCalculation();
     if(!m||m.meterStart===null||m.meterEnd===null||!m.tankBefore||!m.tankAfter||
-      !(Number(m.transporterQty)>0)||!(Number(m.tankQty)>0))throw new Error("Lengkapi flowmeter dan sounding sebelum/sesudah dengan hasil positif.");
-    if(!validateCapacityHard(destination,m.tankAfter.liters,"Penerimaan susulan"))throw new Error("Sonding tujuan melewati kapasitas.");
+      !(Number(m.transporterQty)>0))throw new Error("Lengkapi flowmeter dan sounding sebelum/sesudah; Qty stok mengikuti flowmeter.");
     const operator=soundingOfficerName()||CURRENT_PROFILE?.display_name||CURRENT_PROFILE?.username;
     if(!operator)throw new Error("Identitas akun belum tersedia.");
     const payload={
