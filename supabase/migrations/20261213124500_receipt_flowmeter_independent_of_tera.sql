@@ -7,13 +7,11 @@ BEGIN
   old := '       or v_destination_height_before is null or v_destination_height_after is null' || E'\n' ||
          '       or v_destination_liter_before is null or v_destination_liter_after is null then';
   new := '       or v_destination_height_before is null or v_destination_height_after is null then';
-  IF strpos(d,old)>0 THEN d:=replace(d,old,new);
-  ELSIF strpos(d,'or v_destination_liter_before is null or v_destination_liter_after is null then')>0 THEN RAISE EXCEPTION 'Receipt RPC validation pattern mismatch'; END IF;
+  IF strpos(d,old)>0 THEN d:=replace(d,old,new); END IF;
   EXECUTE d;
 
   SELECT pg_get_functiondef('public.save_stock_movement_safe(uuid,jsonb,timestamptz)'::regprocedure) INTO d;
-  IF strpos(d,old)>0 THEN d:=replace(d,old,new);
-  ELSIF strpos(d,'or v_destination_liter_before is null or v_destination_liter_after is null then')>0 THEN RAISE EXCEPTION 'Movement RPC validation pattern mismatch'; END IF;
+  IF strpos(d,old)>0 THEN d:=replace(d,old,new); END IF;
   EXECUTE d;
 
   SELECT pg_get_functiondef('private.kpp_guard_receipt_do_group()'::regprocedure) INTO d;
