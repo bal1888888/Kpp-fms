@@ -154,9 +154,10 @@ if (!stockSource.includes('id="transferMeterStart"') || !stockSource.includes('i
   fail(stockPath, "input flow meter awal/akhir transfer belum tersedia");
 }
 if (!stockSource.includes("const qty=measurement?n(measurement.flowQty):0;") ||
-    !stockSource.includes("source_measured_qty:qty") ||
-    !stockSource.includes("destination_measured_qty:qty")) {
-  fail(stockPath, "kuantitas keluar/masuk transfer belum disamakan dengan delta flow meter");
+    !stockSource.includes("qty,") ||
+    !stockSource.includes("source_measured_qty:measurement.sourceQty") ||
+    !stockSource.includes("destination_measured_qty:measurement.destinationQty")) {
+  fail(stockPath, "qty stock transfer harus mengikuti delta flow meter; kolom sounding tetap untuk audit");
 }
 if (
   !stockSource.includes('id="transferSourceHeightBefore"') ||
