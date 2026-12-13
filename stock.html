@@ -13,7 +13,7 @@ window.KPP_ACTIVE_PAGE="stock";
 <script src="wib-time.js?v=20260915-lubricant2"></script>
 <script src="auth.js?v=20261019-shared-ui-refresh1"></script>
 <script src="storage-master.js?v=20261021-soft-palette6"></script>
-<script src="tera-data_v1_aug2026.js"></script>
+<script src="tera-data_v1_aug2026.js?v=20261213-mt04-extrapolation-230"></script>
 <script src="transfer-audit.js"></script>
 <script src="sonding-average.js?v=20261018-physical-proof"></script>
 <script src="stock-receipt-metrics.js?v=20261202-receipt-metrics1"></script>
@@ -5003,7 +5003,7 @@ function updateClosingFromHeight(storage,refreshDifference=true){
         actualInput.value=tera.liters;
         if(info){
             info.textContent=tera.extrapolated
-                ? `ESTIMASI EKSTRAPOLASI (di atas tera resmi 224,1 cm): ${fmtCm(tera.matchedHeightCm)} = ${fmt(tera.liters)} L. Kapasitas nominal 40.000 L; ${tera.overNominalCapacity?"MELEBIHI KAPASITAS.":"belum melewati kapasitas."}`
+                ? `ESTIMASI LAPANGAN MT04 (sampai 230 cm; di atas tera resmi 224,1 cm): ${fmtCm(tera.matchedHeightCm)} = ${fmt(tera.liters)} L. Kapasitas nominal 40.000 L; ${tera.overNominalCapacity?"MELEBIHI KAPASITAS.":"belum melewati kapasitas."}`
                 : `${fmtCm(tera.matchedHeightCm)} = ${fmt(tera.liters)} L${tera.overNominalCapacity?" — MELEBIHI KAPASITAS NOMINAL":""}`;
         }
     }catch(error){
@@ -5876,7 +5876,7 @@ async function saveClosing(){
             actual_qty:actualQty,
             difference_qty:actualQty-systemQty,
             operator,
-            note:[note,closingTera.extrapolated?`ESTIMASI EKSTRAPOLASI: tinggi ${fmtCm(sondingFinal)} cm di atas batas tera resmi 224,1 cm.`:""].filter(Boolean).join(" | "),
+            note:[note,closingTera.extrapolated?`ESTIMASI LAPANGAN: tinggi ${fmtCm(sondingFinal)} cm di atas batas tera resmi 224,1 cm.`:""].filter(Boolean).join(" | "),
             sonding_height_cm:closingTera.matchedHeightCm,
             sonding_front_cm:sondingFront,
             sonding_rear_cm:sondingRear,
