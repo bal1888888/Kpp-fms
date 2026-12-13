@@ -5516,7 +5516,7 @@ async function saveReceipt(){
         true,
         metadataMismatch
             ? "Bukti fisik penerimaan sudah tercatat. Perubahan Qty/Status DO tidak dikirim ulang; lakukan revisi melalui History Stock/Admin GL."
-            : "Penerimaan Solar DO "+document_reference+" tersimpan. Stock bertambah "+fmt(measurement.tankQty)+" menurut sounding/tera; Flow Meter "+fmt(measurement.transporterQty)+" sebagai pembanding; Receiving Variance "+fmt(measurement.loss)+"."
+            : "Penerimaan Solar DO "+document_reference+" tersimpan. Stock bertambah "+fmt(measurement.transporterQty)+" menurut Flow Meter. "+(measurement.tankQty===null?"Sounding tersimpan sebagai tinggi fisik; liter pembanding di luar rentang tabel tera.":"Sounding "+fmt(measurement.tankQty)+" sebagai pembanding; Receiving Variance "+fmt(measurement.loss)+".")
     );
     void loadStock().catch(e=>console.warn("Refresh Stock sesudah penerimaan:",e));
     }finally{
