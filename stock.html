@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KPP-FMS STOCK v9.17: unify DO receipt stock basis with sounding delta -->
+<!-- KPP-FMS STOCK v9.18: flowmeter stock basis; sounding audit; allow >100% nominal -->
 <html lang="id">
 <head>
 <meta charset="UTF-8">
@@ -2397,8 +2397,8 @@ function confirmNearCapacity(storage,projectedQty,context=""){
     if(p<CAPACITY_WARNING_PCT)return true;
 
     const title=p>=100
-        ?"[KRITIS] TANGKI MENCAPAI 100%"
-        :"[PERINGATAN] TANGKI MENDEKATI PENUH";
+        ?"[KRITIS] STOCK MELEBIHI KAPASITAS NOMINAL"
+        :"[PERINGATAN] TANGKI MENDEKATI / MELEBIHI KAPASITAS NOMINAL";
 
     return confirm(
         title+"\n\n"+
@@ -2425,7 +2425,7 @@ function showCapacityAlertOnce(stock){
             banner.textContent="[PERINGATAN] Stock menipis: "+critical.join("  |  ")+". Rencanakan penerimaan / transfer.";
         }else if(high.length){
             banner.className="stock-level-alert show warn";
-            banner.textContent="[INFO] Stock mendekati penuh: "+high.join("  |  ")+". Cek kapasitas sebelum penerimaan / transfer.";
+            banner.textContent="[PERINGATAN] Stock mendekati atau melewati kapasitas nominal: "+high.join("  |  ")+". Volume tetap dicatat; periksa kondisi fisik tangki.";
         }else{
             banner.className="stock-level-alert";
             banner.textContent="";
@@ -4811,7 +4811,7 @@ function renderStockCards(stock,sourceLabel="SISTEM"){
         );
 
         const cardClass=missing?"capacity-unknown":state==="critical"?"capacity-critical":state==="low"?"capacity-low":state==="high"?"capacity-high":"capacity-safe";
-        const statusText=missing?"BELUM OPENING":state==="critical"?"KRITIS":state==="low"?"RENDAH":state==="high"?"TINGGI":"AMAN";
+        const statusText=missing?"BELUM OPENING":state==="critical"?"KRITIS":state==="low"?"RENDAH":state==="high"?(p>=100?"OVER KAPASITAS":"TINGGI"):"AMAN";
         const soundingText=missing || estimatedHeight===null || estimatedHeight===undefined
             ? "-"
             : "~ "+fmtCm(estimatedHeight);
