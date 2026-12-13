@@ -80,14 +80,33 @@
       return Object.freeze({storage:key,curve:"CUSTOM",enteredHeightCm:enteredHeight,matchedHeightCm:matched.height_cm,liters,roundedLiters:Math.round(liters),maxHeightCm:max.height_cm,maxLiters:max.liters,nominalCapacity:Number(NOMINAL_CAPACITY[key]||0)});
     }
     const curve = CURVES[name];
+    const tableMaxHeight = (curve.length - 1) / 10;
+    const nominalCapacity = Number(NOMINAL_CAPACITY[key] || 0);
+    // MT curve is officially calibrated only through 224.1 cm. For physical
+    // readings above that point, up to 226 cm, estimate linearly from the
+    // final two tera points. Keep 224.1 cm / 40,000 L as the official limit;
+    // values above nominal capacity are retained and flagged, never clipped.
+    if (name === "MT" && enteredHeight > tableMaxHeight && enteredHeight <= 226) {
+      const lastLiters = Number(curve[curve.length - 1]);
+      const previousLiters = Number(curve[curve.length - 2]);
+      const litersPerCm = (lastLiters - previousLiters) * 10;
+      const liters = lastLiters + ((enteredHeight - tableMaxHeight) * litersPerCm);
+      return Object.freeze({
+        storage:key,curve:name,enteredHeightCm:enteredHeight,matchedHeightCm:enteredHeight,
+        liters,roundedLiters:Math.round(liters),maxHeightCm:tableMaxHeight,
+        maxLiters:lastLiters,nominalCapacity,extrapolated:true,
+        teraStatus:"ESTIMASI_DI_LUAR_RENTANG_TERA",
+        overNominalCapacity:nominalCapacity>0 && liters>nominalCapacity
+      });
+    }
     const index = Math.floor((enteredHeight * 10) + 0.000001);
     if (index < 0 || index >= curve.length) {
-      const maxHeight = (curve.length - 1) / 10;
-      throw new Error("Tinggi " + key + " maksimal " + maxHeight.toLocaleString("id-ID") + " cm.");
+      const maxHeight = tableMaxHeight;
+      throw new Error("Tinggi " + key + " maksimal " + (name === "MT" ? "226" : maxHeight.toLocaleString("id-ID")) + " cm.");
     }
     const matchedHeightCm = index / 10;
     const liters = Number(curve[index]);
-    return Object.freeze({storage:key,curve:name,enteredHeightCm:enteredHeight,matchedHeightCm,liters,roundedLiters:Math.round(liters),maxHeightCm:(curve.length-1)/10,maxLiters:Number(curve[curve.length-1]),nominalCapacity:Number(NOMINAL_CAPACITY[key]||0)});
+    return Object.freeze({storage:key,curve:name,enteredHeightCm:enteredHeight,matchedHeightCm,liters,roundedLiters:Math.round(liters),maxHeightCm:tableMaxHeight,maxLiters:Number(curve[curve.length-1]),nominalCapacity,extrapolated:false,teraStatus:"TERA",overNominalCapacity:nominalCapacity>0 && liters>nominalCapacity});
   }
 
   function heightForLiters(storage, liters) {
