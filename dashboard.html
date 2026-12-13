@@ -844,18 +844,12 @@ async function calculateStock(tanggal,shift){
   (o.data||[]).forEach(row=>{if(row.storage in stock)stock[row.storage]=n(row.qty)});
   (m.data||[]).forEach(row=>{
     if(row.jenis==="RECEIPT"&&row.destination_storage in stock){
-      const receivedQty=row.destination_measured_qty!==null&&row.destination_measured_qty!==undefined
-        ?n(row.destination_measured_qty)
-        :n(row.qty);
-      stock[row.destination_storage]+=receivedQty;
+      // Stock receipt is posted by flow-meter qty; sounding is audit only.
+      stock[row.destination_storage]+=n(row.qty);
     }
     if(row.jenis==="TRANSFER"){
-      const sourceQty=row.source_measured_qty!==null&&row.source_measured_qty!==undefined
-        ?n(row.source_measured_qty)
-        :n(row.qty);
-      const destinationQty=row.destination_measured_qty!==null&&row.destination_measured_qty!==undefined
-        ?n(row.destination_measured_qty)
-        :n(row.qty);
+      const sourceQty=n(row.qty);
+      const destinationQty=n(row.qty);
       if(row.source_storage in stock)stock[row.source_storage]-=sourceQty;
       if(row.destination_storage in stock)stock[row.destination_storage]+=destinationQty;
     }
