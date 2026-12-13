@@ -3350,9 +3350,7 @@ function copyTransferReport(){
     ].some(id=>document.getElementById(id).value!=="");
     const measurement=updateTransferCalculation();
     const complete=!!(
-        measurement?.sourceQty>0 &&
         measurement?.sourceBefore && measurement?.sourceAfter &&
-        measurement?.sourceSoundingQty>0 &&
         measurement?.destinationBefore && measurement?.destinationAfter &&
         measurement?.meterStart!==null && measurement?.meterEnd!==null &&
         measurement?.flowQty>0
