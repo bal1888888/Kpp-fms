@@ -3107,7 +3107,7 @@ function buildReceiptCopyReport(measurement=null,operatorOverride="",dateTimeOve
         `Receiving Variance (Flow Meter - Sonding): ${reportSignedLiters(data.loss)}`,
         `Qty DO: ${reportLiters(Number(document.getElementById("receiptDoQty").value)||0)}`,
         `Status DO: ${document.getElementById("receiptDoFinal").value==="true"?"BONGKAR SELESAI":"BELUM SELESAI / LANJUT STORAGE LAIN"}`,
-        `Stock Bertambah: ${reportLiters(data.tankQty)} (mengikuti kenaikan sounding/tera)`
+        `Stock Bertambah: ${reportLiters(data.transporterQty)} (mengikuti Flow Meter)`
     ].join("\n");
 }
 
@@ -5478,7 +5478,7 @@ async function saveReceipt(){
         error?"[GAGAL] "+error.message:
             metadataMismatch
                 ? "[OK] Bukti fisik bongkaran ini sudah tersimpan. Perubahan Qty/Status DO tidak dikirim ulang agar tidak menggandakan stock. Gunakan History Stock > Revisi Status DO untuk perubahan status; koreksi Qty DO harus diverifikasi Admin/GL."
-                : `[OK] Bongkar ${document_reference} tersimpan. Stock ${destination_storage} bertambah ${fmt(measurement.transporterQty)} L berdasarkan Flow Meter. Sounding ${fmt(measurement.tankQty)} L menjadi pembanding audit.`;
+                : `[OK] Bongkar ${document_reference} tersimpan. Stock ${destination_storage} bertambah ${fmt(measurement.transporterQty)} berdasarkan Flow Meter. ${measurement.tankQty===null?"Sounding tercatat sebagai tinggi fisik; liter pembanding di luar rentang tabel tera.":"Sounding "+fmt(measurement.tankQty)+" menjadi pembanding audit."}`;
 
     if(error){
         await finishStockSave(false,error.message);
