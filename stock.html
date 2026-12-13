@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KPP-FMS STOCK v9.17: unify DO receipt stock basis with sounding delta -->
+<!-- KPP-FMS STOCK v9.18: flowmeter stock basis; sounding audit; allow >100% nominal -->
 <html lang="id">
 <head>
 <meta charset="UTF-8">
@@ -2397,8 +2397,8 @@ function confirmNearCapacity(storage,projectedQty,context=""){
     if(p<CAPACITY_WARNING_PCT)return true;
 
     const title=p>=100
-        ?"[KRITIS] TANGKI MENCAPAI 100%"
-        :"[PERINGATAN] TANGKI MENDEKATI PENUH";
+        ?"[KRITIS] STOCK MELEBIHI KAPASITAS NOMINAL"
+        :"[PERINGATAN] TANGKI MENDEKATI / MELEBIHI KAPASITAS NOMINAL";
 
     return confirm(
         title+"\n\n"+
@@ -2425,7 +2425,7 @@ function showCapacityAlertOnce(stock){
             banner.textContent="[PERINGATAN] Stock menipis: "+critical.join("  |  ")+". Rencanakan penerimaan / transfer.";
         }else if(high.length){
             banner.className="stock-level-alert show warn";
-            banner.textContent="[INFO] Stock mendekati penuh: "+high.join("  |  ")+". Cek kapasitas sebelum penerimaan / transfer.";
+            banner.textContent="[PERINGATAN] Stock mendekati atau melewati kapasitas nominal: "+high.join("  |  ")+". Volume tetap dicatat; periksa kondisi fisik tangki.";
         }else{
             banner.className="stock-level-alert";
             banner.textContent="";
@@ -3350,9 +3350,7 @@ function copyTransferReport(){
     ].some(id=>document.getElementById(id).value!=="");
     const measurement=updateTransferCalculation();
     const complete=!!(
-        measurement?.sourceQty>0 &&
         measurement?.sourceBefore && measurement?.sourceAfter &&
-        measurement?.sourceSoundingQty>0 &&
         measurement?.destinationBefore && measurement?.destinationAfter &&
         measurement?.meterStart!==null && measurement?.meterEnd!==null &&
         measurement?.flowQty>0
@@ -3476,7 +3474,7 @@ function updateReceiptCalculation(){
     document.getElementById("receiptTankAfterLabel").textContent=
         `Sonding ${destination} Sesudah Bongkar (CM)`;
     document.getElementById("receiptTankQtyLabel").textContent=
-        `Qty Masuk Stock ${destination} Menurut Tera (Liter)`;
+        `Qty Masuk Stock ${destination} Menurut Flow Meter (Liter)`;
     document.getElementById("receiptTankHeightBefore").placeholder=
         `Sonding awal ${destination}`;
     document.getElementById("receiptTankHeightAfter").placeholder=
@@ -3502,7 +3500,7 @@ function updateReceiptCalculation(){
                 : null;
 
         qtyInput.value=transporterQty!==null && transporterQty>0?transporterQty:"";
-        tankQtyInput.value=tankQty!==null && tankQty>0?tankQty:"";
+        tankQtyInput.value=tankQty!==null?tankQty:"";
         lossInput.value=loss!==null?loss:"";
 
         const parts=[];
@@ -3515,9 +3513,7 @@ function updateReceiptCalculation(){
         }
         if(tankQty!==null){
             parts.push(
-                tankQty>0
-                    ? `Masuk ${destination} ${fmt(tankQty)}`
-                    : `Sonding ${destination} sesudah harus lebih tinggi dari sebelum`
+                `Pembanding sounding ${destination}: ${fmtSigned(tankQty)} L`
             );
         }
         if(loss!==null)parts.push(receiptAuditLabel(loss));
@@ -4148,12 +4144,10 @@ function updateTransferCalculation(){
 
         if(sourceBefore && sourceAfter){
             sourceSoundingQty=r1(sourceBefore.liters-sourceAfter.liters);
-            sourceSoundingQtyInput.value=sourceSoundingQty>0?sourceSoundingQty:"";
+            sourceSoundingQtyInput.value=sourceSoundingQty;
             document.getElementById("transferSourceSoundingMeasured").textContent=fmtSigned(sourceSoundingQty);
             parts.push(
-                sourceSoundingQty>0
-                    ? `Sonding ${source} turun ${fmt(sourceSoundingQty)}`
-                    : `Sonding ${source} sesudah harus lebih rendah dari sebelum`
+                `Pembanding sounding ${source}: ${fmtSigned(sourceSoundingQty)} L`
             );
         }else{
             sourceSoundingQtyInput.value="";
@@ -4168,9 +4162,7 @@ function updateTransferCalculation(){
             destinationQty=r1(destinationAfter.liters-destinationBefore.liters);
             document.getElementById("transferDestinationMeasured").textContent=fmtSigned(destinationQty);
             parts.push(
-                destinationQty>0
-                    ? `${destination} masuk ${fmt(destinationQty)}`
-                    : `Sonding ${destination} sesudah harus lebih tinggi dari sebelum`
+                `Pembanding sounding ${destination}: ${fmtSigned(destinationQty)} L`
             );
         }else{
             document.getElementById("transferDestinationMeasured").textContent="- L";
@@ -4811,7 +4803,7 @@ function renderStockCards(stock,sourceLabel="SISTEM"){
         );
 
         const cardClass=missing?"capacity-unknown":state==="critical"?"capacity-critical":state==="low"?"capacity-low":state==="high"?"capacity-high":"capacity-safe";
-        const statusText=missing?"BELUM OPENING":state==="critical"?"KRITIS":state==="low"?"RENDAH":state==="high"?"TINGGI":"AMAN";
+        const statusText=missing?"BELUM OPENING":state==="critical"?"KRITIS":state==="low"?"RENDAH":state==="high"?(p>=100?"OVER KAPASITAS":"TINGGI"):"AMAN";
         const soundingText=missing || estimatedHeight===null || estimatedHeight===undefined
             ? "-"
             : "~ "+fmtCm(estimatedHeight);
@@ -5395,11 +5387,6 @@ async function saveReceipt(){
         return;
     }
 
-    if(!measurement.tankQty || measurement.tankQty<=0){
-        alert(`Sonding ${destination_storage} sesudah harus lebih tinggi dari sebelum bongkar.`);
-        return;
-    }
-
     if(!transporter){
         alert("Pilih perusahaan transportir.");
         return;
@@ -5431,18 +5418,12 @@ async function saveReceipt(){
         ))return;
     }
 
-    const projectedDestination=measurement.tankAfter.liters;
-
-    if(!validateCapacityHard(
-        destination_storage,
-        projectedDestination,
-        "Penerimaan Solar"
-    ))return;
+    const projectedDestination=n(CURRENT_SYSTEM_STOCK[destination_storage])+measurement.transporterQty;
 
     if(!confirmNearCapacity(
         destination_storage,
         projectedDestination,
-        "Penerimaan Solar"
+        "Penerimaan Solar berdasarkan Flow Meter"
     ))return;
 
     const lossLimit=Math.max(
@@ -5484,7 +5465,7 @@ async function saveReceipt(){
         operation_mode:"LIVE",
         source_storage:null,
         destination_storage,
-        qty:measurement.tankQty,
+        qty:measurement.transporterQty,
         do_qty_liter,
         do_final,
         operator,
@@ -5516,7 +5497,7 @@ async function saveReceipt(){
         error?"[GAGAL] "+error.message:
             metadataMismatch
                 ? "[OK] Bukti fisik bongkaran ini sudah tersimpan. Perubahan Qty/Status DO tidak dikirim ulang agar tidak menggandakan stock. Gunakan History Stock > Revisi Status DO untuk perubahan status; koreksi Qty DO harus diverifikasi Admin/GL."
-                : `[OK] Bongkar ${document_reference} tersimpan. Stock ${destination_storage} bertambah ${fmt(measurement.tankQty)} L menurut sounding/tera. Flowmeter ${fmt(measurement.transporterQty)} L tersimpan sebagai pembanding.`;
+                : `[OK] Bongkar ${document_reference} tersimpan. Stock ${destination_storage} bertambah ${fmt(measurement.transporterQty)} L berdasarkan Flow Meter. Sounding ${fmt(measurement.tankQty)} L menjadi pembanding audit.`;
 
     if(error){
         await finishStockSave(false,error.message);
@@ -5667,18 +5648,8 @@ async function saveTransfer(){
         return;
     }
 
-    if(n(measurement.sourceSoundingQty)<=0){
-        alert(`Sonding ${source_storage} sesudah harus lebih rendah dari sebelum transfer.`);
-        return;
-    }
-
     if(!(measurement.meterStart!==null && measurement.meterEnd!==null && measurement.flowQty>0)){
         alert("Isi flow meter awal dan akhir. Flow meter akhir wajib lebih besar dari awal.");
-        return;
-    }
-
-    if(n(measurement.destinationQty)<=0){
-        alert(`Sonding ${destination_storage} sesudah harus lebih tinggi dari sebelum menerima.`);
         return;
     }
 
@@ -5688,22 +5659,16 @@ async function saveTransfer(){
     }
 
     if(qty>n(CURRENT_SYSTEM_STOCK[source_storage])){
-        alert("Transfer tidak boleh melebihi Stock Sistem "+source_storage+". Periksa Opening dan sonding terlebih dahulu.");
+        alert("Transfer tidak boleh melebihi Stock Sistem "+source_storage+". Periksa saldo sistem sumber terlebih dahulu.");
         return;
     }
 
-    const projectedDestination=measurement.destinationAfter.liters;
-
-    if(!validateCapacityHard(
-        destination_storage,
-        projectedDestination,
-        "Sonding setelah Transfer "+source_storage+" -> "+destination_storage
-    ))return;
+    const projectedDestination=n(CURRENT_SYSTEM_STOCK[destination_storage])+qty;
 
     if(!confirmNearCapacity(
         destination_storage,
         projectedDestination,
-        "Sonding setelah Transfer "+source_storage+" -> "+destination_storage
+        "Transfer berdasarkan Flow Meter "+source_storage+" -> "+destination_storage
     ))return;
 
     const lossQty=measurement.loss;
@@ -5771,8 +5736,8 @@ async function saveTransfer(){
         destination_liter_before:measurement.destinationBefore.liters,
         destination_height_after_cm:measurement.destinationAfter.matchedHeightCm,
         destination_liter_after:measurement.destinationAfter.liters,
-        source_measured_qty:qty,
-        destination_measured_qty:qty,
+        source_measured_qty:measurement.sourceQty,
+        destination_measured_qty:measurement.destinationQty,
         measurement_loss_qty:lossQty,
         tera_version:TERA.version
     });
