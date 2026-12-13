@@ -3476,7 +3476,7 @@ function updateReceiptCalculation(){
     document.getElementById("receiptTankAfterLabel").textContent=
         `Sonding ${destination} Sesudah Bongkar (CM)`;
     document.getElementById("receiptTankQtyLabel").textContent=
-        `Qty Masuk Stock ${destination} Menurut Tera (Liter)`;
+        `Qty Masuk Stock ${destination} Menurut Flow Meter (Liter)`;
     document.getElementById("receiptTankHeightBefore").placeholder=
         `Sonding awal ${destination}`;
     document.getElementById("receiptTankHeightAfter").placeholder=
@@ -3516,7 +3516,7 @@ function updateReceiptCalculation(){
         if(tankQty!==null){
             parts.push(
                 tankQty>0
-                    ? `Masuk ${destination} ${fmt(tankQty)}`
+                    ? `Pembanding sounding ${destination} ${fmt(tankQty)}`
                     : `Sonding ${destination} sesudah harus lebih tinggi dari sebelum`
             );
         }
@@ -5431,18 +5431,12 @@ async function saveReceipt(){
         ))return;
     }
 
-    const projectedDestination=measurement.tankAfter.liters;
-
-    if(!validateCapacityHard(
-        destination_storage,
-        projectedDestination,
-        "Penerimaan Solar"
-    ))return;
+    const projectedDestination=n(CURRENT_SYSTEM_STOCK[destination_storage])+measurement.transporterQty;
 
     if(!confirmNearCapacity(
         destination_storage,
         projectedDestination,
-        "Penerimaan Solar"
+        "Penerimaan Solar berdasarkan Flow Meter"
     ))return;
 
     const lossLimit=Math.max(
@@ -5484,7 +5478,7 @@ async function saveReceipt(){
         operation_mode:"LIVE",
         source_storage:null,
         destination_storage,
-        qty:measurement.tankQty,
+        qty:measurement.transporterQty,
         do_qty_liter,
         do_final,
         operator,
@@ -5516,7 +5510,7 @@ async function saveReceipt(){
         error?"[GAGAL] "+error.message:
             metadataMismatch
                 ? "[OK] Bukti fisik bongkaran ini sudah tersimpan. Perubahan Qty/Status DO tidak dikirim ulang agar tidak menggandakan stock. Gunakan History Stock > Revisi Status DO untuk perubahan status; koreksi Qty DO harus diverifikasi Admin/GL."
-                : `[OK] Bongkar ${document_reference} tersimpan. Stock ${destination_storage} bertambah ${fmt(measurement.tankQty)} L menurut sounding/tera. Flowmeter ${fmt(measurement.transporterQty)} L tersimpan sebagai pembanding.`;
+                : `[OK] Bongkar ${document_reference} tersimpan. Stock ${destination_storage} bertambah ${fmt(measurement.transporterQty)} L berdasarkan Flow Meter. Sounding ${fmt(measurement.tankQty)} L menjadi pembanding audit.`;
 
     if(error){
         await finishStockSave(false,error.message);
@@ -5692,18 +5686,12 @@ async function saveTransfer(){
         return;
     }
 
-    const projectedDestination=measurement.destinationAfter.liters;
-
-    if(!validateCapacityHard(
-        destination_storage,
-        projectedDestination,
-        "Sonding setelah Transfer "+source_storage+" -> "+destination_storage
-    ))return;
+    const projectedDestination=n(CURRENT_SYSTEM_STOCK[destination_storage])+qty;
 
     if(!confirmNearCapacity(
         destination_storage,
         projectedDestination,
-        "Sonding setelah Transfer "+source_storage+" -> "+destination_storage
+        "Transfer berdasarkan Flow Meter "+source_storage+" -> "+destination_storage
     ))return;
 
     const lossQty=measurement.loss;
@@ -5771,8 +5759,8 @@ async function saveTransfer(){
         destination_liter_before:measurement.destinationBefore.liters,
         destination_height_after_cm:measurement.destinationAfter.matchedHeightCm,
         destination_liter_after:measurement.destinationAfter.liters,
-        source_measured_qty:qty,
-        destination_measured_qty:qty,
+        source_measured_qty:measurement.sourceQty,
+        destination_measured_qty:measurement.destinationQty,
         measurement_loss_qty:lossQty,
         tera_version:TERA.version
     });
