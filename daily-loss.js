@@ -65,70 +65,45 @@
     return {...metric(totalFlow-totalDo,totalDo),sign:'actual-minus-do'};
   }
   function calculate({date,openings=[],closings=[],movements=[],fuels=[],master=[]}){
-    // Caller loads one operational date, retaining shift 1 and shift 2.
+    // Working Gain/Loss follows the saved closing snapshot:
+    // physical closing minus the system stock recorded at that same closing.
+    // Do not reconstruct balances from openings, receipts, transfers or fuel;
+    // those movements are already reflected in system_qty.
     const onDate=rows=>rows.filter(r=>!r.tanggal||r.tanggal===date);
-    openings=onDate(openings);closings=onDate(closings);movements=onDate(movements);
+    closings=onDate(closings);
     fuels=onDate(fuels).filter(r=>r.duplicate_of_id==null);
-    const supply=calculateSupplyDO(movements);
+    const supply=calculateSupplyDO(onDate(movements));
     const workingByShift={};
-    // Every currently active Master tank is mandatory, even if both
-    // snapshots are missing. Historical/inactive tanks remain in scope only
-    // when they actually appear in this day's Opening/Closing rows.
-    // This preserves historical reporting without hiding a missing active tank.
     const activeMasterStorages=new Set(master.filter(r=>r.active!==false).map(r=>code(r.code)).filter(Boolean));
-    const historicalStorages=new Set([...openings,...closings].map(r=>code(r.storage)).filter(Boolean));
+    const historicalStorages=new Set(closings.map(r=>code(r.storage)).filter(Boolean));
     const dailyStorages=new Set([...activeMasterStorages,...historicalStorages]);
-    const validShifts=![...openings,...closings,...movements,...fuels].some(r=>![1,2].includes(shift(r.shift)));
+    const validShifts=!([...closings,...fuels].some(r=>![1,2].includes(shift(r.shift))));
     for(const sh of [1,2]){
       let workingLoss=0,usage=0,complete=validShifts;
-      const os=openings.filter(r=>shift(r.shift)===sh),cs=closings.filter(r=>shift(r.shift)===sh);
-      const balances=new Map(),physical=new Map();
-      for(const r of os){const key=code(r.storage),qty=number(r.qty);
-        if(!key||qty===null||qty<0||balances.has(key)){complete=false;continue;}
-        balances.set(key,qty);
-      }
-      for(const r of cs){const key=code(r.storage),qty=number(r.actual_qty);
-        if(!key||qty===null||qty<0||physical.has(key)){complete=false;continue;}
-        physical.set(key,qty);
-      }
-      if(!dailyStorages.size||balances.size!==dailyStorages.size||physical.size!==dailyStorages.size||balances.size!==physical.size||[...dailyStorages].some(storage=>!balances.has(storage)||!physical.has(storage)))complete=false;
-      const change=(storage,qty,sign)=>{
-        const key=code(storage);
-        if(qty===null||qty<0||!balances.has(key)){complete=false;return;}
-        balances.set(key,balances.get(key)+sign*qty);
-      };
-      for(const r of movements.filter(r=>shift(r.shift)===sh)){
-        if(r.jenis==='RECEIPT'){
-          // Preserve the existing stock-balance basis for receipt:
-          // use the receiving tank's sounding delta. Flow Meter vs DO remains
-          // a separate Supply Gain/Loss calculation.
-          let receiptQty;
-          if(r.calculation_method==='RECEIPT_FLOWMETER_DO'){
-            const before=number(r.destination_liter_before),after=number(r.destination_liter_after);
-            receiptQty=before===null||after===null||after<=before?null:rounded(after-before);
-          }else{
-            receiptQty=number(r.destination_measured_qty??r.qty);
-          }
-          change(r.destination_storage,receiptQty,1);
+      const cs=closings.filter(r=>shift(r.shift)===sh);
+      const physical=new Map();
+      const system=new Map();
+      for(const r of cs){
+        const key=code(r.storage),actual=number(r.actual_qty),systemQty=number(r.system_qty);
+        if(!key||actual===null||actual<0||systemQty===null||systemQty<0||physical.has(key)){
+          complete=false;
+          continue;
         }
-        else if(r.jenis==='TRANSFER'){
-          change(r.source_storage,number(r.source_measured_qty??r.qty),-1);
-          change(r.destination_storage,number(r.destination_measured_qty??r.qty),1);
-        }else complete=false;
+        physical.set(key,actual);
+        system.set(key,systemQty);
+      }
+      if(!dailyStorages.size||physical.size!==dailyStorages.size||
+        system.size!==dailyStorages.size||
+        [...dailyStorages].some(storage=>!physical.has(storage)||!system.has(storage)))complete=false;
+      for(const storage of dailyStorages){
+        if(physical.has(storage)&&system.has(storage)){
+          workingLoss+=physical.get(storage)-system.get(storage);
+        }
       }
       for(const r of fuels.filter(r=>shift(r.shift)===sh)){
-        let source=code(r.fuel_truck);
-        if(!source){
-          const matches=master.filter(m=>code(m.storage_type)==='FT'&&wh(r.wh)&&wh(m.warehouse)===wh(r.wh));
-          source=matches.length===1?code(matches[0].code):'';
-        }
         const qty=number(r.fuel);
-        change(source,qty,-1);
-        if(qty!==null&&qty>=0)usage+=qty;
-      }
-      for(const [storage,balance] of balances){
-        if(!physical.has(storage))complete=false;
-        else workingLoss+=physical.get(storage)-balance;
+        if(qty===null||qty<0)complete=false;
+        else usage+=qty;
       }
       workingByShift[sh]=complete?metric(workingLoss,usage):incomplete();
     }
@@ -150,7 +125,7 @@
   async function loadRows(db,date,endDate=date){
     const [openings,closings,movements]=await Promise.all([
       readDay(db,'stock_opening','id,tanggal,shift,storage,qty',date,endDate),
-      readDay(db,'stock_closing','id,tanggal,shift,storage,actual_qty',date,endDate),
+      readDay(db,'stock_closing','id,tanggal,shift,storage,actual_qty,system_qty',date,endDate),
       readDay(db,'stock_movements','id,tanggal,shift,jenis,qty,source_storage,destination_storage,source_measured_qty,destination_measured_qty,destination_liter_before,destination_liter_after,transporter_measured_qty,meter_start_liter,meter_end_liter,transporter,document_reference,do_qty_liter,do_final,calculation_method',date,endDate)
     ]);
     return {openings,closings,movements};
