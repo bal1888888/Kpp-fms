@@ -6300,10 +6300,7 @@ async function saveClosing(){
             return;
         }
 
-        if(isFuelman && ACTIVE_FUELMAN_SESSION?.duty_type==="FUELMAN"){
-        applyFuelmanClosingLock([{storage:ACTIVE_FUELMAN_SESSION.fuel_truck}]);
-    }
-    LAST_COPY_REPORTS.closing=buildClosingCopyReport().text;
+        LAST_COPY_REPORTS.closing=buildClosingCopyReport().text;
         window.KPPStockDrafts?.clear("closing");
         reasonInput.value="";
         await finishStockSave(
@@ -6380,6 +6377,9 @@ async function saveClosing(){
         return;
     }
 
+    if(isFuelman && ACTIVE_FUELMAN_SESSION?.duty_type==="FUELMAN"){
+        applyFuelmanClosingLock([{storage:ACTIVE_FUELMAN_SESSION.fuel_truck}]);
+    }
     LAST_COPY_REPORTS.closing=buildClosingCopyReport().text;
     window.KPPStockDrafts?.clear("closing");
 
