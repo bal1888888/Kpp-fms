@@ -40,12 +40,29 @@ create table public.fuel_history(
 );
 create table public.fuelman_sonding_checks(
   id bigint generated always as identity primary key,user_id uuid not null,tanggal date not null,
-  shift integer not null,storage text not null,status text not null default 'OPEN'
+  shift integer not null,storage text not null,status text not null default 'OPEN',
+  source_type text,source_mt text,source_transporter text,
+  before_front_cm numeric,before_rear_cm numeric,before_final_cm numeric,before_liters numeric,
+  before_at timestamptz,after_at timestamptz,cancelled_at timestamptz
 );
 create table public.fuelman_mt_outbound_checks(
   id bigint generated always as identity primary key,user_id uuid not null,tanggal date not null,
-  shift integer not null,storage_mt text not null,destination_ft text not null,status text not null default 'OPEN'
+  shift integer not null,storage_mt text not null,destination_ft text not null,status text not null default 'OPEN',
+  before_front_cm numeric,before_rear_cm numeric,before_final_cm numeric,before_liters numeric,
+  before_at timestamptz,after_at timestamptz,cancelled_at timestamptz
 );
+
+create function public.fuelman_sonding_check_immutable()
+returns trigger language plpgsql as $ begin return new; end $;
+create trigger trg_fuelman_sonding_check_immutable
+before update on public.fuelman_sonding_checks
+for each row execute function public.fuelman_sonding_check_immutable();
+
+create function public.kpp_mt_outbound_immutable()
+returns trigger language plpgsql as $ begin return new; end $;
+create trigger trg_kpp_mt_outbound_immutable
+before update on public.fuelman_mt_outbound_checks
+for each row execute function public.kpp_mt_outbound_immutable();
 
 create function private.kpp_stock_system_qty(p_tanggal date,p_shift integer,p_storage text)
 returns numeric language sql stable security definer set search_path=''
