@@ -3314,19 +3314,19 @@ function soundingReportBlock(storage,phase,tera,operator,dateTime){
 
 function buildOpeningCopyReport(openingTera=null,timeValue=""){
     const {shift}=getPeriod();
-    const storage=document.getElementById("openingStorage").value;
+    const storage=document.getElementById("openingStorage")?.value||"";
     const tera=openingTera||safeTeraFromInput(storage,"openingHeight");
-    const operator=document.getElementById("openingOperator").value.trim()||soundingOfficerName();
+    const operator=document.getElementById("openingOperator")?.value?.trim()||soundingOfficerName();
     return soundingReportBlock(storage,`AWAL SHIFT ${shift}`,tera,operator,reportDateTime(timeValue));
 }
 
 function buildReceiptCopyReport(measurement=null,operatorOverride="",dateTimeOverride=""){
     const {shift}=getPeriod();
-    const destination=document.getElementById("receiptDestination").value;
-    const transporter=document.getElementById("receiptTransporter").value||"-";
-    const reference=document.getElementById("receiptReference").value.trim().toUpperCase()||"BELUM DIISI";
-    const operator=operatorOverride||document.getElementById("receiptOperator").value.trim()||soundingOfficerName();
-    const dateTime=dateTimeOverride||reportDateTime(document.getElementById("receiptArrivalTime").value);
+    const destination=document.getElementById("receiptDestination")?.value||"-";
+    const transporter=document.getElementById("receiptTransporter")?.value||"-";
+    const reference=document.getElementById("receiptReference")?.value?.trim().toUpperCase()||"BELUM DIISI";
+    const operator=operatorOverride||document.getElementById("receiptOperator")?.value?.trim()||soundingOfficerName();
+    const dateTime=dateTimeOverride||reportDateTime(document.getElementById("receiptArrivalTime")?.value||"");
     const data=measurement||{};
 
     return [
@@ -3335,7 +3335,7 @@ function buildReceiptCopyReport(measurement=null,operatorOverride="",dateTimeOve
         `PO/LO: ${reference}`,
         `Tujuan: ${destination}`,
         `Shift: ${shift}`,
-        `Periode: ${receiptPeriodDetail(document.getElementById("tanggal").value)}`,
+        `Periode: ${receiptPeriodDetail(document.getElementById("tanggal")?.value||"")}`,
         "",
         soundingReportBlock(destination,"SEBELUM BONGKAR",data.tankBefore,operator,dateTime),
         "",
@@ -3347,17 +3347,17 @@ function buildReceiptCopyReport(measurement=null,operatorOverride="",dateTimeOve
         `Qty Menurut Transporter: ${reportLiters(data.transporterQty)}`,
         `Pembanding sounding ${destination}: ${data.tankQty===null?"di luar tabel tera":reportLiters(data.tankQty)}`,
         `Receiving Variance (Flow Meter - Sonding): ${reportSignedLiters(data.loss)}`,
-        `Qty DO: ${reportLiters(Number(document.getElementById("receiptDoQty").value)||0)}`,
-        `Status DO: ${document.getElementById("receiptDoFinal").value==="true"?"BONGKAR SELESAI":"BELUM SELESAI / LANJUT STORAGE LAIN"}`,
+        `Qty DO: ${reportLiters(Number(document.getElementById("receiptDoQty")?.value)||0)}`,
+        `Status DO: ${document.getElementById("receiptDoFinal")?.value==="true"?"BONGKAR SELESAI":"BELUM SELESAI / LANJUT STORAGE LAIN"}`,
         `Stock Bertambah: ${reportLiters(data.transporterQty)} (mengikuti Flow Meter)`
     ].join("\n");
 }
 
 function buildTransferCopyReport(measurement=null,operatorOverride="",dateTimeOverride=""){
     const {shift}=getPeriod();
-    const source=document.getElementById("transferSource").value;
-    const destination=document.getElementById("transferDestination").value;
-    const operator=operatorOverride||document.getElementById("transferOperator").value.trim()||soundingOfficerName();
+    const source=document.getElementById("transferSource")?.value||"-";
+    const destination=document.getElementById("transferDestination")?.value||"-";
+    const operator=operatorOverride||document.getElementById("transferOperator")?.value?.trim()||soundingOfficerName();
     const dateTime=dateTimeOverride||reportDateTime();
     const data=measurement||{};
     const loss=data.loss!==undefined?data.loss:null;
@@ -4981,7 +4981,7 @@ async function loadStock(){
         if(info)info.textContent="STOCK BELUM TERBARU: "+reason+" | Penerimaan dan Closing punya pemeriksaan server terpisah.";
         if(badge){badge.textContent="GAGAL MUAT";badge.classList.remove("is-live");}
         window.KPPStockDrafts?.onRendered({stockReady:false});
-        console.warn("Stock load failed:",reason);
+        console.error("Stock load failed:",error);
         return false;
     }
 }
