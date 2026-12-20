@@ -6510,6 +6510,19 @@ updateOpeningConversion();
 updateReceiptCalculation();
 
 
+// Admin/Fuelman: buka Posisi Stock segera saat autentikasi selesai.
+// Listener terpisah agar panel tidak menunggu load Master/Transportir.
+document.addEventListener("kpp-auth-ready",(event)=>{
+    const role=String(event.detail?.profile?.role||"").toLowerCase();
+    if(!["admin","fuelman"].includes(role))return;
+    const panel=document.querySelector(".stock-position-panel");
+    const position=document.getElementById("stockPositionContent");
+    const button=document.getElementById("toggleStockPositionBtn");
+    if(panel){panel.hidden=false;panel.classList.remove("hidden");panel.style.setProperty("display","block","important");}
+    if(position){position.hidden=false;position.removeAttribute("hidden");position.classList.remove("hidden");position.style.setProperty("display","block","important");}
+    if(button){button.textContent="SEMBUNYIKAN";button.setAttribute("aria-expanded","true");}
+});
+
 document.addEventListener("kpp-auth-ready",async(event)=>{
     CURRENT_PROFILE=event.detail.profile;
 
