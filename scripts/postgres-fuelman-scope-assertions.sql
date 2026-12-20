@@ -14,6 +14,16 @@ begin
   select count(*) into n from public.stock_movements where tanggal='2026-12-20' and shift=1;
   if n<>3 then raise exception 'Fuelman stock movement read scope expected 3 MT/assigned-FT rows, got %',n; end if;
 
+  select count(*) into n from public.fuelman_sonding_checks;
+  if n<1 then raise exception 'Admin must be able to read sounding evidence.'; end if;
+  update public.fuelman_sonding_checks set storage='MT02'
+  where user_id='22222222-2222-4222-8222-222222222222';
+  get diagnostics n = row_count;
+  if n<>1 then raise exception 'Admin must be able to revise sounding evidence.'; end if;
+  update public.fuelman_mt_outbound_checks set destination_ft='FT0075'
+  where user_id='22222222-2222-4222-8222-222222222222';
+  get diagnostics n = row_count;
+  if n<>1 then raise exception 'Admin must be able to revise MT outbound evidence.'; end if;
   select count(*) into n from public.fuel_history where tanggal='2026-12-20' and shift=1;
   if n<>1 or not exists(select 1 from public.fuel_history where fuel_truck='FT0077') then
     raise exception 'Fuelman fuel history must show only assigned FT.';
