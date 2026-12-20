@@ -144,3 +144,5 @@ jobs:
           scripts/test-stock-collapsible-aux.mjs
           scripts/test-stock-daily-mtd-ito.mjs
           scripts/test-stock-single-loader-status.mjs
+          scripts/test-shift-closing-snapshot.mjs
+          scripts/test-stock-capacity-palette-v3.mjs
