@@ -4596,7 +4596,7 @@ function stockWithDeadline(request,ms,label){
 async function stockCanSubmitReceipt(){
     const {tanggal,shift}=getPeriod();
     const storage=document.getElementById("receiptDestination")?.value;
-    if(isBoundFuelmanSession() && storage!==ACTIVE_FUELMAN_SESSION.fuel_truck){
+    if(typeof isBoundFuelmanSession==="function" && isBoundFuelmanSession() && storage!==ACTIVE_FUELMAN_SESSION.fuel_truck){
         alert("Penerimaan Fuelman hanya boleh masuk ke FT "+ACTIVE_FUELMAN_SESSION.fuel_truck+".");
         return false;
     }
