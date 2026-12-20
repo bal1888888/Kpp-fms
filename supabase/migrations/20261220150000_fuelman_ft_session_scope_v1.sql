@@ -266,8 +266,12 @@ declare
   v_role text := coalesce(public.current_staff_role(),'');
   v_session public.fuelman_sessions%rowtype;
   v_shift integer;
+  v_next_shift integer;
+  v_next_date date;
   v_type text;
   v_storage text := upper(trim(coalesce(new.storage,'')));
+  v_is_current_period boolean;
+  v_is_carry_forward boolean := false;
 begin
   if v_role <> 'fuelman' then return new; end if;
   if auth.uid() is null then raise exception 'Akun Fuelman tidak terautentikasi.' using errcode='42501'; end if;
@@ -278,8 +282,23 @@ begin
   if not found then raise exception 'Sesi Fuelman belum ACTIVE.' using errcode='42501'; end if;
 
   v_shift := case v_session.shift when 'Shift 1' then 1 when 'Shift 2' then 2 else null end;
-  if v_shift is null or new.tanggal is distinct from v_session.tanggal or new.shift is distinct from v_shift then
-    raise exception 'Opening/Closing hanya boleh dicatat pada periode shift ACTIVE milik Fuelman.' using errcode='42501';
+  if v_shift is null then raise exception 'Shift Fuelman tidak valid.' using errcode='42501'; end if;
+  if v_shift=1 then v_next_date:=v_session.tanggal; v_next_shift:=2;
+  else v_next_date:=v_session.tanggal+1; v_next_shift:=1; end if;
+
+  v_is_current_period := new.tanggal=v_session.tanggal and new.shift=v_shift;
+  if tg_table_name='stock_opening' and not v_is_current_period then
+    v_is_carry_forward := new.tanggal=v_next_date and new.shift=v_next_shift
+      and exists(
+        select 1 from public.stock_closing c
+        where c.tanggal=v_session.tanggal and c.shift=v_shift
+          and c.storage=v_storage and c.actual_qty=new.qty
+          and c.session_id=v_session.id and c.fuelman_user_id=auth.uid()
+      );
+  end if;
+
+  if not v_is_current_period and not v_is_carry_forward then
+    raise exception 'Opening/Closing hanya boleh dicatat pada periode shift ACTIVE atau Opening carry-forward hasil Closing shift ini.' using errcode='42501';
   end if;
 
   select sm.storage_type into v_type from public.storage_master sm
@@ -290,7 +309,7 @@ begin
     if v_type<>'FT' or v_storage<>upper(trim(coalesce(v_session.fuel_truck,''))) then
       raise exception 'Fuelman hanya boleh Opening/Closing FT pilihannya (%).',v_session.fuel_truck using errcode='42501';
     end if;
-    if tg_table_name='stock_opening' and exists(
+    if tg_table_name='stock_opening' and v_is_current_period and exists(
       select 1 from public.stock_closing c
       where c.tanggal=v_session.tanggal and c.shift=v_shift and c.storage=v_session.fuel_truck
     ) then
