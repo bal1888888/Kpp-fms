@@ -760,6 +760,8 @@ async function loadActiveSession(){
   }
 
   currentSession=(data&&data.length)?data[0]:null;
+  window.KPP_ACTIVE_FUELMAN_SESSION=currentSession;
+  if(typeof Event==="function" && typeof window.dispatchEvent==="function") window.dispatchEvent(new Event("kpp-fuelman-session-changed"));
 
   if(!currentSession){
     show("startPanel");
@@ -870,6 +872,8 @@ Tanggung jawab: ${responsibility}`))return;
   const {data,error}=await KPP.db.rpc("start_fuelman_shift",{p_shift:shift,p_duty_type:dutyType,p_fuel_truck:fuelTruck||null});
   if(error){status.textContent="❌ "+error.message;return;}
   currentSession=data?.data||null;
+  window.KPP_ACTIVE_FUELMAN_SESSION=currentSession;
+  if(typeof Event==="function" && typeof window.dispatchEvent==="function") window.dispatchEvent(new Event("kpp-fuelman-session-changed"));
   if(!data?.ok || !currentSession){status.textContent="❌ Sesi belum terkonfirmasi. Refresh halaman sebelum mencoba lagi.";return;}
   meterData=null;meterLoaded=false;
   if(dutyType==="FUELMAN"){
@@ -910,7 +914,9 @@ Wajib sudah Closing: ${responsibility}.`))return;
   const {data,error}=await KPP.db.rpc("end_fuelman_shift",{p_session_id:currentSession.id});
   if(error){status.textContent="❌ "+error.message+" Buka menu Stock dan lengkapi sonding yang diwajibkan.";return;}
   if(!data?.ok){status.textContent="❌ End Shift belum terkonfirmasi. Refresh halaman sebelum mencoba lagi.";return;}
-  currentSession=null;meterData=null;meterLoaded=false;
+  currentSession=null;window.KPP_ACTIVE_FUELMAN_SESSION=null;
+  if(typeof Event==="function" && typeof window.dispatchEvent==="function") window.dispatchEvent(new Event("kpp-fuelman-session-changed"));
+  meterData=null;meterLoaded=false;
   ["meterStart","activeMeterValue"].forEach(id=>document.getElementById(id).value="");
   ["meterStatus","endStatus"].forEach(id=>document.getElementById(id).textContent="");
   document.getElementById("shift").value="";document.getElementById("dutyType").value="";document.getElementById("fuelTruck").value="";syncDutyForm();
@@ -936,6 +942,6 @@ document.addEventListener("kpp-auth-ready",async(e)=>{
 });
 </script>
 
-<script src="fuelman-quick-sonding.js?v=20261102-copy-without-before-v16"></script>
+<script src="fuelman-quick-sonding.js?v=20261220-ft-scope1"></script>
 </body>
 </html>

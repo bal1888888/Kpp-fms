@@ -47,7 +47,7 @@ test(">=90 TINGGI = blue; green AMAN and red KRITIS remain intact",()=>{
  assert.match(stock,/if\(p<CAPACITY_WARNING_PCT\)return true/);
 });
 test("Stock HTML refreshes status helper and cache with one loader",()=>{
- assert.match(stock,/storage-master\.js\?v=20261021-soft-palette6/);
+ assert.match(stock,/storage-master\.js\?v=20261213-mt04-continuous2/);
  assert.match(storage,/stock-status-hardening\.js\?v=20261021-soft-palette6/);
  assert.doesNotMatch(helper,/window\.loadStock\s*=/);
 });

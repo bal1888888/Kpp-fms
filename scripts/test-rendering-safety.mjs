@@ -7,7 +7,7 @@ const read=(name)=>fs.readFileSync(new URL(`../${name}`,import.meta.url),"utf8")
 test("stock alert renders dynamic content as text",()=>{
   const src=read("stock.html");
   assert.match(src,/banner\.textContent="\[PERINGATAN\] Stock menipis:/);
-  assert.match(src,/banner\.textContent="\[INFO\] Stock mendekati penuh:/);
+  assert.match(src,/banner\.textContent="\[PERINGATAN\] Stock mendekati atau melewati kapasitas nominal:/);
   assert.doesNotMatch(src,/banner\.innerHTML="\[(?:PERINGATAN|INFO)\]/);
 });
 

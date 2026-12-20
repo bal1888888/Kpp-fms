@@ -20,6 +20,7 @@
   const workArea = $("quickSondingWorkArea"), modeTitle = $("quickSondingModeTitle");
   const intro = $("quickSondingIntro");
   let profile = null, rows = [], ready = false, loading = null;
+  let activeFuelmanSession = null, sessionLocked = false;
   const steps = $("quickSondingSteps"), stepHint = $("quickSondingStepHint");
   const savedBefore = $("quickSondingSavedBefore"), deltaBox = $("quickSondingDelta");
   const saveBefore = $("quickSondingSaveBefore"), saveAfter = $("quickSondingSaveAfter");
@@ -30,6 +31,16 @@
   let justCompletedId = null;
   const inputDrafts = new Map();
   let activeDraftKey = "";
+
+  window.addEventListener("kpp-fuelman-session-changed",()=>{
+    ready=false;
+    loading=null;
+    rows=[];
+    activeFuelmanSession=window.KPP_ACTIVE_FUELMAN_SESSION||null;
+    if(panel && !panel.classList.contains("hidden")){
+      load().catch(error=>message(error.message||error,true));
+    }
+  });
   function draftKey() {
     if (!purpose()) return "";
     const origin = selectedOrigin();
@@ -164,8 +175,8 @@
       : "LANGKAH 2 / 2 • Isi sonding SESUDAH, lalu simpan";
     saveBefore.hidden = mode !== "BEFORE";
     saveAfter.hidden = mode !== "AFTER";
-    saveBefore.disabled = mode !== "BEFORE" || !valid || evidence?.status === "OPEN";
-    saveAfter.disabled = mode !== "AFTER" || !valid || evidence?.status !== "OPEN";
+    saveBefore.disabled = sessionLocked || mode !== "BEFORE" || !valid || evidence?.status === "OPEN";
+    saveAfter.disabled = sessionLocked || mode !== "AFTER" || !valid || evidence?.status !== "OPEN";
     deltaBox.hidden = true;
     if (!ctx) {
       savedBefore.textContent = sourceSelect.value === "TRANSPORTIR"
@@ -321,8 +332,16 @@
         message("✓ SEBELUM dan SESUDAH sudah tersimpan di web. Hasil perbandingan siap dibaca.");
       }
     } catch (error) {
-      message("Belum dapat memastikan penyimpanan: " + (error.message || error) +
-        ". Jangan ulangi sebelum memeriksa catatan yang sudah ada.", true);
+      const errorText=String(error.message||error);
+      if(/sudah Closing|sudah closing|Closing baru dikunci/i.test(errorText)){
+        sessionLocked=true;
+        storage.disabled=sourceSelect.disabled=transporterInput.disabled=transporterPick.disabled=true;
+        front.disabled=rear.disabled=saveBefore.disabled=saveAfter.disabled=reset.disabled=true;
+        message("FT sudah Closing. Cek sonding dan pencatatan baru dikunci; revisi hanya Admin/GL.",true);
+      }else{
+        message("Belum dapat memastikan penyimpanan: " + errorText +
+          ". Jangan ulangi sebelum memeriksa catatan yang sudah ada.", true);
+      }
     } finally {
       evidenceBusy = false;
       await fetchEvidence();
@@ -393,10 +412,36 @@
         throw new Error("Koneksi data sonding belum siap.");
       const list = await window.KPPStorage.load(window.KPP.db, {activeOnly:true});
       if (!list.length) throw new Error("Master MT/FT kosong.");
+      if(profile?.role==="fuelman"){
+        activeFuelmanSession=window.KPP_ACTIVE_FUELMAN_SESSION||null;
+        if(!activeFuelmanSession && window.KPP_SESSION?.user?.id){
+          const sessionResult=await window.KPP.db.from("fuelman_sessions")
+            .select("id,user_id,tanggal,shift,duty_type,fuel_truck,status")
+            .eq("user_id",window.KPP_SESSION.user.id).eq("status","ACTIVE")
+            .order("created_at",{ascending:false}).limit(1).maybeSingle();
+          if(sessionResult.error)throw sessionResult.error;
+          activeFuelmanSession=sessionResult.data||null;
+          window.KPP_ACTIVE_FUELMAN_SESSION=activeFuelmanSession;
+        }
+        if(!activeFuelmanSession)throw new Error("Start Shift terlebih dahulu agar pilihan FT dapat dikunci.");
+        activeFuelmanSession={...activeFuelmanSession,duty_type:activeFuelmanSession.duty_type||"FUELMAN"};
+        window.KPP_ACTIVE_FUELMAN_SESSION=activeFuelmanSession;
+      }
       const {data,error} = await window.KPP.db.from("storage_tera_curves").select("storage_code,points");
       if (error) throw error;
       for (const curve of data || []) window.KPP_TERA.setCustomCurve(curve.storage_code,curve.points);
-      rows = list;
+      rows = profile?.role==="fuelman" && activeFuelmanSession.duty_type==="FUELMAN"
+        ? list.filter(item=>item.storage_type==="MT" || String(item.code||"").toUpperCase()===String(activeFuelmanSession.fuel_truck||"").toUpperCase())
+        : list;
+      sessionLocked=false;
+      if(profile?.role==="fuelman" && activeFuelmanSession.duty_type==="FUELMAN"){
+        const shiftNo=activeFuelmanSession.shift==="Shift 1"?1:2;
+        const closingResult=await window.KPP.db.from("stock_closing").select("storage")
+          .eq("tanggal",activeFuelmanSession.tanggal).eq("shift",shiftNo)
+          .eq("storage",activeFuelmanSession.fuel_truck).maybeSingle();
+        if(closingResult.error)throw closingResult.error;
+        sessionLocked=!!closingResult.data;
+      }
       const old = storage.value;
       const options = rows.slice().sort((a,b) =>
         (a.storage_type === b.storage_type ? a.code.localeCompare(b.code) :
@@ -405,12 +450,19 @@
         ...options.map(item => new Option(window.KPPStorage.label(item), item.code)));
       if (options.some(item => item.code === old)) storage.value = old;
       ready = true;
-      storage.disabled = front.disabled = rear.disabled = false;
+      storage.disabled = false;
+      front.disabled = rear.disabled = sessionLocked;
       syncSource();
       restoreDraft();
       updateModeUI();
       calculate();
-      await fetchEvidence();
+      if(sessionLocked){
+        saveBefore.disabled=saveAfter.disabled=true;
+        reset.disabled=true;
+        message("FT sudah Closing. Cek sonding dan pencatatan baru dikunci; revisi hanya Admin/GL.",true);
+      }else{
+        await fetchEvidence();
+      }
     })().catch(error => {
       storage.replaceChildren(new Option("Gagal memuat tabel tera", ""));
       message("Tabel tera gagal dimuat: " + (error.message || error) + ". Tutup lalu buka panel untuk mencoba lagi.", true);
