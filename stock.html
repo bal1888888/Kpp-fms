@@ -1948,6 +1948,11 @@ body.fuelman-shift-closed .opening-panel,body.fuelman-shift-closed .receipt-pane
       </details>
     </div>
   </section>
+<!-- Hidden compatibility shell for the former Stock sounding collapse preference. The active UI is quickSondingPanel. -->
+<div id="soundingCheckPanel" aria-hidden="true" style="display:none!important">
+  <div id="soundingCheckPanelContent" hidden></div>
+  <button id="toggleSoundingCheckBtn" type="button" aria-expanded="true" aria-controls="soundingCheckPanelContent" style="display:none!important">SEMBUNYIKAN</button>
+</div>
 
 <div class="panel workflow-panel opening-panel" data-step="01">
     <h3>1. Stock Opening Awal Shift</h3>
@@ -4954,20 +4959,32 @@ function renderStockReconciliation({tanggal,shift,openingRows,movementRows,fuelR
     const missingOpening=Object.values(calculatedStock||{}).some(value=>value===null || value===undefined);
     const calculatedTotal=Object.values(calculatedStock||{}).reduce((sum,value)=>sum+n(value),0);
     const closingRowsValid=(closingRows||[]).filter(row=>row.actual_qty!==null&&row.actual_qty!==undefined);
-    // A Fuelman closes only the FT assigned to the active session; PIC closes MT,
-    // while GL/Admin close the complete stock scope.
-    const closingStorages=closingStoragesForAccount().filter(storage=>visibleCodes.has(storage));
+    // Use the period's own Opening list so newer Master tanks do not invalidate old shifts.
+    const openingStorages=(openingRows||[])
+        .map(row=>String(row.storage||"").trim().toUpperCase()).filter(Boolean);
+    // Fuelman closes only the assigned FT; PIC closes MT; GL/Admin use all opened storage.
+    const requestedClosingStorages=typeof closingStoragesForAccount==="function"
+        ?closingStoragesForAccount()
+        :openingStorages;
+    const closingStorages=requestedClosingStorages
+        .map(storage=>String(storage||"").trim().toUpperCase())
+        .filter(storage=>visibleCodes.has(storage) && openingStorages.includes(storage));
     const closingComplete=closingStorages.length>0 && closingStorages.every(storage=>
         closingRowsValid.some(row=>String(row.storage||"").trim().toUpperCase()===storage)
     );
+    const physicalStock={...(calculatedStock||{})};
+    if(closingComplete){
+        closingRowsValid.forEach(row=>{
+            const storage=String(row.storage||"").trim().toUpperCase();
+            if(Object.prototype.hasOwnProperty.call(physicalStock,storage))
+                physicalStock[storage]=n(row.actual_qty);
+        });
+    }
     const closingTotal=closingComplete
-        ? closingStorages.reduce((sum,storage)=>{
-            const row=closingRowsValid.find(item=>String(item.storage||"").trim().toUpperCase()===storage);
-            return sum+n(row?.actual_qty);
-          },0)
-        : 0;
-    const closingSystemTotal=closingStorages.reduce((sum,storage)=>sum+n(calculatedStock?.[storage]),0);
-    const closingHasSystem=closingStorages.every(storage=>calculatedStock?.[storage]!==null && calculatedStock?.[storage]!==undefined);
+        ?visibleCodes.reduce((sum,storage)=>sum+n(physicalStock[storage]),0)
+        :0;
+    const closingSystemTotal=visibleCodes.reduce((sum,storage)=>sum+n(calculatedStock?.[storage]),0);
+    const closingHasSystem=visibleCodes.every(storage=>calculatedStock?.[storage]!==null && calculatedStock?.[storage]!==undefined);
     const delta=closingComplete&&closingHasSystem?closingTotal-closingSystemTotal:null;
 
     const status=delta===null
@@ -4994,7 +5011,7 @@ function renderStockReconciliation({tanggal,shift,openingRows,movementRows,fuelR
       </div>
       <div class="stock-recon-foot">
         <span>${closingComplete
-            ? "Selisih closing tangki tanggung jawab vs hasil sistem: "+fmtSigned(delta)+" L"
+            ? ((typeof isBoundFuelmanSession==="function" && isBoundFuelmanSession())?"Selisih closing FT vs hasil sistem: ":"Selisih closing vs hasil sistem: ")+fmtSigned(delta)+" L"
             : missingOpening?"Ada storage yang belum Opening atau sounding penerimaan DO tidak valid. Saldo sistem belum bisa dinilai.":"Closing belum lengkap, jadi selisih fisik belum dinilai."}</span>
         <span>Rumus: Opening + Penerimaan (Flow Meter) + Transfer Net (Flow Meter) - Pemakaian</span>
       </div>`;
@@ -5583,7 +5600,7 @@ async function saveReceipt(){
             window.location.replace("fuelman.html");
             return;
         }
-        if(ACTIVE_FUELMAN_SESSION.duty_type==="FUELMAN" && destination_storage!==ACTIVE_FUELMAN_SESSION.fuel_truck){
+        if(typeof isBoundFuelmanSession==="function" && isBoundFuelmanSession() && destination_storage!==ACTIVE_FUELMAN_SESSION.fuel_truck){
             alert("Penerimaan hanya boleh masuk ke FT "+ACTIVE_FUELMAN_SESSION.fuel_truck+".");
             return;
         }
@@ -5814,7 +5831,7 @@ async function stockCanSubmitTransfer(source,destination,period){
     }
     if(status)status.textContent="Memeriksa Opening, Closing, dan saldo MT sumber dari server...";
     try{
-        const fuelmanBound=isBoundFuelmanSession();
+        const fuelmanBound=typeof isBoundFuelmanSession==="function" && isBoundFuelmanSession();
         if(fuelmanBound && destination!==ACTIVE_FUELMAN_SESSION.fuel_truck)
             throw new Error("Tujuan transfer Fuelman harus FT "+ACTIVE_FUELMAN_SESSION.fuel_truck+".");
         const snapshotCall=fuelmanBound
