@@ -9,7 +9,7 @@ test("Stock mobile workflow has compact collapsible process UI",()=>{
   assert.match(stock,/workflow-compact-tools/);
   assert.match(stock,/workflow-panel-head/);
   assert.match(stock,/workflow-toggle-btn/);
-  assert.match(stock,/kpp-stock-workflow-collapse-v1/);
+  assert.match(stock,/kpp-stock-workflow-collapse-v2/);
   assert.match(stock,/Sembunyikan Semua/);
   assert.match(stock,/Tampilkan Semua/);
 });
