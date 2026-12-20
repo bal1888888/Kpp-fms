@@ -322,8 +322,16 @@
         message("✓ SEBELUM dan SESUDAH sudah tersimpan di web. Hasil perbandingan siap dibaca.");
       }
     } catch (error) {
-      message("Belum dapat memastikan penyimpanan: " + (error.message || error) +
-        ". Jangan ulangi sebelum memeriksa catatan yang sudah ada.", true);
+      const errorText=String(error.message||error);
+      if(/sudah Closing|sudah closing|Closing baru dikunci/i.test(errorText)){
+        sessionLocked=true;
+        storage.disabled=sourceSelect.disabled=transporterInput.disabled=transporterPick.disabled=true;
+        front.disabled=rear.disabled=saveBefore.disabled=saveAfter.disabled=reset.disabled=true;
+        message("FT sudah Closing. Cek sonding dan pencatatan baru dikunci; revisi hanya Admin/GL.",true);
+      }else{
+        message("Belum dapat memastikan penyimpanan: " + errorText +
+          ". Jangan ulangi sebelum memeriksa catatan yang sudah ada.", true);
+      }
     } finally {
       evidenceBusy = false;
       await fetchEvidence();
