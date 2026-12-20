@@ -46,7 +46,7 @@ test("Fuel Shift movement list is limited to the active FT and active period",()
   assert.match(stock,/const scopedMovements=/);
   assert.match(stock,/row\.source_storage\|\|""\)\.toUpperCase\(\)===boundFt/);
   assert.match(stock,/row\.destination_storage\|\|""\)\.toUpperCase\(\)===boundFt/);
-  assert.match(stock,/sourceFromFuel\(row\)===boundFt/);
+  assert.match(stock,/String\(sourceFromFuel\(row\)\|\|""\)\.toUpperCase\(\)===boundFt/);
   assert.match(migration,/drop policy if exists kpp_fuel_history_select/);
   assert.match(migration,/fs\.tanggal=fuel_history\.tanggal/);
 });
