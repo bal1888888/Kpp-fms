@@ -480,6 +480,47 @@ using (
   )
 );
 
+-- Management can review and revise sounding evidence after a Fuelman shift is closed.
+drop policy if exists "Fuelman reads own sounding checks" on public.fuelman_sonding_checks;
+create policy "Fuelman and management read sounding checks" on public.fuelman_sonding_checks
+for select to authenticated
+using (
+  public.current_staff_role() in ('gl','admin','atasan')
+  or user_id=auth.uid()
+);
+
+drop policy if exists "Fuelman completes own sounding check" on public.fuelman_sonding_checks;
+create policy "Fuelman or management update sounding checks" on public.fuelman_sonding_checks
+for update to authenticated
+using (
+  public.current_staff_role() in ('gl','admin','atasan')
+  or (user_id=auth.uid() and status='OPEN')
+)
+with check (
+  public.current_staff_role() in ('gl','admin','atasan')
+  or (user_id=auth.uid() and status in ('COMPLETED','CANCELLED','OPEN'))
+);
+
+drop policy if exists "Fuelman views own MT outbound checks" on public.fuelman_mt_outbound_checks;
+create policy "Fuelman and management read MT outbound checks" on public.fuelman_mt_outbound_checks
+for select to authenticated
+using (
+  public.current_staff_role() in ('gl','admin','atasan')
+  or user_id=auth.uid()
+);
+
+drop policy if exists "Fuelman completes or cancels own MT outbound checks" on public.fuelman_mt_outbound_checks;
+create policy "Fuelman or management update MT outbound checks" on public.fuelman_mt_outbound_checks
+for update to authenticated
+using (
+  public.current_staff_role() in ('gl','admin','atasan')
+  or (user_id=auth.uid() and status='OPEN')
+)
+with check (
+  public.current_staff_role() in ('gl','admin','atasan')
+  or (user_id=auth.uid() and status in ('COMPLETED','CANCELLED','OPEN'))
+);
+
 -- Fuelman can create the initial Opening/Closing through the guarded RPC,
 -- but cannot directly revise those records or mutate the session's FT assignment.
 drop policy if exists kpp_stock_opening_update on public.stock_opening;
