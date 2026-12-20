@@ -149,3 +149,5 @@ jobs:
           scripts/test-stock-single-loader-status.mjs
           scripts/test-shift-closing-snapshot.mjs
           scripts/test-stock-capacity-palette-v3.mjs
+          scripts/test-stock-closing-balance-readiness.mjs
+          scripts/test-fast-stock-closing-snapshot.mjs
