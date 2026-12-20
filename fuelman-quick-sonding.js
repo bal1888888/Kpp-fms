@@ -421,7 +421,7 @@
       if (error) throw error;
       for (const curve of data || []) window.KPP_TERA.setCustomCurve(curve.storage_code,curve.points);
       rows = profile?.role==="fuelman" && activeFuelmanSession.duty_type==="FUELMAN"
-        ? list.filter(item=>item.storage_type==="MT" || item.code===activeFuelmanSession.fuel_truck)
+        ? list.filter(item=>item.storage_type==="MT" || String(item.code||"").toUpperCase()===String(activeFuelmanSession.fuel_truck||"").toUpperCase())
         : list;
       sessionLocked=false;
       if(profile?.role==="fuelman" && activeFuelmanSession.duty_type==="FUELMAN"){
