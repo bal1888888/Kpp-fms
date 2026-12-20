@@ -341,6 +341,31 @@ begin
 end;
 $function$;
 
+create or replace function public.kpp_guard_fuelman_session_scope_immutable()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if old.status='ACTIVE' and (
+    old.user_id is distinct from new.user_id
+    or old.tanggal is distinct from new.tanggal
+    or old.shift is distinct from new.shift
+    or old.duty_type is distinct from new.duty_type
+    or old.fuel_truck is distinct from new.fuel_truck
+  ) then
+    raise exception 'FT, Fuelman, tanggal, shift, dan jenis tugas terkunci selama sesi ACTIVE sampai Closing/End Shift.' using errcode='42501';
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists trg_kpp_fuelman_session_scope_immutable on public.fuelman_sessions;
+create trigger trg_kpp_fuelman_session_scope_immutable
+before update on public.fuelman_sessions
+for each row execute function public.kpp_guard_fuelman_session_scope_immutable();
+
 drop trigger if exists trg_kpp_fuelman_stock_opening_session_scope on public.stock_opening;
 create trigger trg_kpp_fuelman_stock_opening_session_scope
 before insert or update on public.stock_opening
