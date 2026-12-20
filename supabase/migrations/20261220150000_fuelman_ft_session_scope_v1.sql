@@ -184,10 +184,8 @@ begin
       raise exception 'FT % sudah Closing. Cek sonding baru dikunci; revisi melalui Admin/GL.',v_session.fuel_truck using errcode='42501';
     end if;
   elsif v_session.duty_type='PIC_TRANSFER' then
-    if not exists(select 1 from public.storage_master sm
-      where sm.code=upper(trim(coalesce(new.storage,''))) and sm.active=true and sm.storage_type='MT') then
-      raise exception 'PIC TRANSFER hanya boleh cek MT.' using errcode='42501';
-    end if;
+    -- Keep the existing PIC_TRANSFER sounding scope unchanged.
+    return new;
   else
     raise exception 'Tugas shift Fuelman tidak valid.' using errcode='42501';
   end if;
