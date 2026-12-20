@@ -3360,7 +3360,7 @@ function visibleStoragesForAccount(){
     if(ACTIVE_FUELMAN_SESSION.duty_type==="PIC_TRANSFER")return STORAGES.slice();
     const ft=String(ACTIVE_FUELMAN_SESSION.fuel_truck||"").toUpperCase();
     return STORAGE_ROWS
-        .filter(row=>row.active!==false && (row.storage_type==="MT" || row.code===ft))
+        .filter(row=>row.active!==false && (row.storage_type==="MT" || String(row.code||"").toUpperCase()===ft))
         .map(row=>row.code);
 }
 
@@ -4810,7 +4810,7 @@ async function loadStock(){
     const visibleOpeningRows=(o.data||[]).filter(row=>visibleCodeSet.has(row.storage));
     const visibleMovementRows=(m.data||[]).filter(row=>
         visibleCodeSet.has(row.source_storage)||visibleCodeSet.has(row.destination_storage));
-    const visibleFuelRows=(f.data||[]).filter(row=>!isBoundFuelmanSession()||sourceFromFuel(row)===ACTIVE_FUELMAN_SESSION.fuel_truck);
+    const visibleFuelRows=(f.data||[]).filter(row=>!isBoundFuelmanSession()||String(sourceFromFuel(row)||"").toUpperCase()===String(ACTIVE_FUELMAN_SESSION.fuel_truck||"").toUpperCase());
     const visibleClosingRows=(c.data||[]).filter(row=>visibleCodeSet.has(row.storage));
     renderStockReconciliation({
         tanggal,
@@ -5353,7 +5353,7 @@ function renderMovement(movementData,fuelData){
             String(row.destination_storage||"").toUpperCase()===boundFt)
         :(movementData||[]);
     const scopedFuel=isBoundFuelmanSession()
-        ?(fuelData||[]).filter(row=>sourceFromFuel(row)===boundFt)
+        ?(fuelData||[]).filter(row=>String(sourceFromFuel(row)||"").toUpperCase()===boundFt)
         :(fuelData||[]);
     CURRENT_MOVEMENTS=scopedMovements.map(row=>({...row}));
 
