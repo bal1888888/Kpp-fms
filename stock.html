@@ -1555,6 +1555,132 @@ th{background:#f8fafc;color:#475569}
 }
 </style>
   <link rel="stylesheet" href="kpp-global-theme.css?v=20261128-v1">
+<style id="fuelman-quick-sonding-ui-v1">
+#quickSondingPanel.panel{
+ padding:0!important;overflow:hidden;border:1px solid #cfe2fa!important;
+ border-left:4px solid #1688d6!important;border-radius:18px!important;
+ background:#fff!important;box-shadow:0 7px 19px rgba(15,59,111,.09)!important
+}
+.fuel-quick-head{padding:16px 18px;display:flex;justify-content:space-between;align-items:center;
+ gap:11px;background:linear-gradient(115deg,#f8fbff,#eaf4ff)}
+.fuel-quick-heading{display:flex;gap:11px;align-items:center;min-width:0}
+.fuel-quick-icon{flex:0 0 40px;width:40px;height:40px;display:grid;place-items:center;
+ border-radius:12px;background:#dbeeff;font-size:21px}
+.fuel-quick-heading h3{margin:0 0 4px;font-size:16px;line-height:1.25;font-weight:900;color:#14385b}
+.fuel-quick-heading p{margin:0;font-size:11px;color:#617d9c;line-height:1.3}
+.fuel-quick-toggle{flex:none;border:1px solid #b8d7fa;background:#fff;color:#135eaa;
+ border-radius:10px;min-height:44px;min-width:112px;font-size:11px;padding:10px;font-weight:900}
+#quickSondingContent{border-top:1px solid #dae9f9;padding:17px 19px 18px}
+#quickSondingContent[hidden]{display:none!important}
+.fuel-quick-info{font-size:12px;color:#587592;line-height:1.5;margin:0 0 12px}
+.fuel-quick-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fuel-quick-field{min-width:0;border:1px solid #d8e7f9;border-radius:12px;background:#f5f9ff;padding:11px}
+.fuel-quick-field.full{grid-column:1/-1}
+.fuel-quick-field label{font-size:12px;color:#28506f;margin-bottom:7px}
+.fuel-quick-field input,.fuel-quick-field select{width:100%;min-height:46px;max-width:100%;min-width:0;
+ border-radius:9px;background:#fff;border:1px solid #c5d9f0;color:#1a3e63;font-size:15px}
+.fuel-quick-tutorial{margin-top:12px;border:1px solid #cfe2fa;border-radius:11px;background:#fff;overflow:hidden}
+.fuel-quick-tutorial summary{cursor:pointer;padding:12px;color:#215a91;font-size:12px;font-weight:900;min-height:44px}
+.fuel-quick-tutorial[open] summary{border-bottom:1px solid #dbeafe;background:#f0f7ff}
+.fuel-quick-guide{padding:12px 14px;color:#355671;font-size:12px;line-height:1.65}
+.fuel-quick-guide p{margin:0 0 9px}
+.fuel-quick-guide p:last-child{margin-bottom:0}
+.fuel-quick-purpose{min-width:0;margin:12px 0 0;padding:12px;border:1px solid #d8e7f9;border-radius:12px;background:#f9fbff}
+.fuel-quick-purpose legend{font-size:12px;font-weight:900;color:#28506f;padding:0 5px}
+.fuel-quick-choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fuel-quick-choice{min-width:0;min-height:80px;display:flex;align-items:center;justify-content:center;
+ gap:7px;padding:11px 7px;border:1px solid #bed5f1;border-radius:12px;background:#fff;color:#25496e;
+ cursor:pointer;font-size:12px;font-weight:800;line-height:1.4;box-shadow:0 2px 5px rgba(29,75,125,.05)}
+.fuel-quick-choice>span{display:grid;gap:5px;text-align:center;justify-items:center;font-size:22px}
+.fuel-quick-choice b{font-size:11px;letter-spacing:.01em}
+.fuel-quick-choice input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.fuel-quick-choice:has(input:checked){border:2px solid #2375e9;background:#eaf4ff;color:#1555ad;box-shadow:0 4px 14px rgba(37,99,235,.12)}
+.fuel-quick-choice:focus-within{outline:3px solid #93c5fd;outline-offset:2px}
+.fuel-quick-choice-start{border:0;background:transparent;padding:0;margin:0}
+.fuel-quick-work{margin-top:14px}
+.fuel-quick-work[hidden]{display:none!important}
+.fuel-quick-mode-title{border:1px solid #d7e6f9;border-radius:10px;background:#eff7ff;color:#164a7b;
+ padding:11px;font-size:12px;line-height:1.45;font-weight:800;margin-bottom:10px}
+.fuel-quick-source{margin-top:0}
+.fuel-quick-source[hidden]{display:none!important}
+
+.fuel-quick-source[hidden]{display:none!important}
+.fuel-quick-source label{display:block;font-size:12px;font-weight:800;color:#28506f;margin:0 0 7px}
+.fuel-quick-source select{width:100%;min-height:46px;min-width:0;border-radius:9px;
+ border:1px solid #c5d9f0;background:#fff;color:#1a3e63;padding:10px;font-size:15px}
+
+.fuel-quick-transporter-pick{display:block;width:100%;min-height:48px;margin-top:10px;padding:10px 12px;
+border:1px solid #94baf0;border-radius:10px;background:#eaf3ff;color:#1758a8;
+font-weight:900;font-size:12px;text-align:center;cursor:pointer}
+.fuel-quick-transporter-pick.is-active{background:#d7f4e8;border-color:#25a47c;color:#116c53}
+.fuel-quick-transporter-pick[hidden]{display:none!important}
+.fuel-quick-transporter-pick:focus-visible{outline:3px solid #67aaff;outline-offset:2px}
+.fuel-quick-transporter{margin-top:11px;padding-top:11px;border-top:1px solid #d7e6f9}
+.fuel-quick-transporter[hidden]{display:none!important}
+.fuel-quick-transporter input{width:100%;min-height:48px;border:1px solid #c5d9f0;border-radius:9px;background:#fff;color:#1a3e63;font-size:15px;padding:9px 12px}
+.fuel-quick-transporter label{display:block;font-weight:900;font-size:12px;margin-bottom:7px;color:#24577f}
+.fuel-quick-transporter small{display:block;margin-top:6px;color:#587592;font-size:11px}
+
+.fuel-quick-result{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:13px}
+.fuel-quick-result>div{min-width:0;text-align:center;background:#f6faff;
+ border:1px solid #d7e6f9;border-radius:11px;padding:12px 6px}
+.fuel-quick-result small{display:block;color:#5e7894;font-size:10px;font-weight:900;margin-bottom:6px}
+.fuel-quick-result strong{display:block;font-size:19px;line-height:1.3;color:#17476f;overflow-wrap:anywhere}
+.fuel-quick-result .fuel-quick-result-liter{background:#ebfaf1;border-color:#b8e8d1}
+.fuel-quick-result-liter strong{color:#078a51!important;font-size:22px}
+
+.fuel-quick-steps{margin-top:12px;padding:12px;border:1px solid #bfdcf9;border-radius:12px;background:#f5faff}
+.fuel-quick-steps[hidden],.fuel-quick-delta[hidden]{display:none!important}
+.fuel-quick-step-title{font-size:12px;font-weight:900;color:#17476f;line-height:1.45}
+.fuel-quick-step-state{margin-top:9px;padding:10px 11px;border-radius:9px;border:1px solid #d8e7f9;background:#fff;color:#2f5277;font-size:12px;line-height:1.5}
+.fuel-quick-delta{margin-top:9px;padding:11px;border:1px solid #a7e3c2;background:#effcf5;border-radius:9px;color:#136c41;font-size:13px;font-weight:800;line-height:1.5}
+.fuel-quick-step-actions{display:flex;gap:9px;margin-top:10px;flex-wrap:wrap}
+.fuel-quick-step-actions button{min-height:48px;border:0;border-radius:10px;padding:10px 15px;font-size:12px;font-weight:900;color:#fff;background:#1876dc}
+.fuel-quick-step-actions button[hidden]{display:none!important}
+.fuel-quick-step-actions button:disabled{opacity:.48;cursor:not-allowed}
+.fuel-quick-step-actions .fuel-quick-after-btn{background:#089570}
+.fuel-quick-step-disclaimer{margin:9px 0 0;font-size:11px;line-height:1.5;color:#617d9c}
+.fuel-quick-status{margin-top:9px;min-height:16px;color:#496c8a;font-size:12px;line-height:1.5}
+.fuel-quick-status.error{color:#be2638}
+.fuel-quick-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.fuel-quick-actions button{min-height:44px;border-radius:10px;font-size:12px}
+.fuel-quick-copy{background:#216dec;color:#fff}
+.fuel-quick-copy:disabled{opacity:.45;cursor:not-allowed}
+.fuel-quick-reset{background:#e9f1fa;border:1px solid #cddff0;color:#245b83}
+.fuel-quick-note{font-size:11px;color:#788fa4;line-height:1.45;margin:13px 0 0}
+@media(max-width:650px){
+ .fuel-quick-head{padding:13px 12px;gap:7px}
+ .fuel-quick-icon{width:34px;height:34px;flex-basis:34px;font-size:18px}
+ .fuel-quick-heading h3{font-size:14px}
+ .fuel-quick-heading p{font-size:10px}
+ .fuel-quick-toggle{min-width:102px;font-size:10px;min-height:44px}
+ #quickSondingContent{padding:13px 12px}
+ .fuel-quick-info{font-size:11px}
+ .fuel-quick-fields{gap:8px}
+ .fuel-quick-field{padding:10px 8px}
+ .fuel-quick-field label{font-size:11px}
+ .fuel-quick-purpose{padding:10px 8px}
+ .fuel-quick-choice-grid{gap:5px}
+ .fuel-quick-choice{gap:5px;padding:8px 4px;min-height:76px}
+ .fuel-quick-choice>span{font-size:18px}
+ .fuel-quick-choice b{font-size:10px;line-height:1.25}
+ .fuel-quick-choice input{width:1px;height:1px;min-width:1px}
+ .fuel-quick-result{gap:6px}
+ .fuel-quick-result>div{padding:11px 4px}
+ .fuel-quick-result small{font-size:9px}
+ .fuel-quick-result strong{font-size:14px}
+ .fuel-quick-result-liter strong{font-size:17px}
+ .fuel-quick-step-actions{display:grid;grid-template-columns:1fr}
+ .fuel-quick-step-actions button{width:100%;min-height:52px}
+ .fuel-quick-actions{display:grid;grid-template-columns:1fr 1fr}
+ .fuel-quick-actions button{width:100%;min-width:0;font-size:10px}
+}
+</style>
+<style id="fuelman-ft-scope-ui-v1">
+.fuelman-closed-banner{margin:10px 0;padding:12px 14px;border:1px solid #d97706;border-left:5px solid #d97706;border-radius:10px;background:#fffbeb;color:#92400e;font-weight:800;font-size:13px}
+.fuelman-closed-banner[hidden]{display:none!important}
+body.fuelman-shift-closed .opening-panel,body.fuelman-shift-closed .receipt-panel,body.fuelman-shift-closed .transfer-panel,body.fuelman-shift-closed #quickSondingPanel{opacity:.72}
+</style>
 </head>
 
 <body class="stock-workspace kpp-theme">
@@ -1679,6 +1805,7 @@ th{background:#f8fafc;color:#475569}
     <span id="sessionDuty">-</span>
     <span id="sessionTruckLine" class="hidden"><span class="stock-session-separator" aria-hidden="true">•</span> <span id="sessionTruck">-</span></span>
 </div>
+<div id="fuelmanClosedBanner" class="fuelman-closed-banner" role="alert" hidden></div>
 
 <div class="panel period-panel">
     <div class="panel-title-row">
@@ -1731,40 +1858,96 @@ th{background:#f8fafc;color:#475569}
     </div>
 </div>
 
-<div class="panel converter-panel" id="soundingCheckPanel">
-    <div class="panel-title-row stock-aux-panel-head">
-        <h3>Cek Sonding MT / FT</h3>
-        <button id="toggleSoundingCheckBtn" class="stock-aux-toggle-btn" type="button" aria-expanded="true" aria-controls="soundingCheckPanelContent">SEMBUNYIKAN</button>
+  <section id="quickSondingPanel" class="panel fuel-quick-sonding hidden" aria-label="Cek Sonding MT/FT">
+    <div class="fuel-quick-head">
+      <div class="fuel-quick-heading">
+        <span class="fuel-quick-icon" aria-hidden="true">📏</span>
+        <div><h3>Cek Sonding MT / FT</h3><p>Konversi cepat ke liter • tanpa transaksi</p></div>
+      </div>
+      <button type="button" id="quickSondingToggle" class="fuel-quick-toggle" aria-expanded="false" aria-controls="quickSondingContent">TAMPILKAN ＋</button>
     </div>
-    <div id="soundingCheckPanelContent">
-    <div class="grid">
-        <div>
-            <label for="soundingCheckStorage">Storage MT / FT</label>
-            <select id="soundingCheckStorage" onchange="updateSoundingCheck()"><option value="">Memuat Master MT / FT...</option></select>
+    <div id="quickSondingContent" hidden>
+      <p class="fuel-quick-info" id="quickSondingIntro">Pilih pekerjaan yang mau dilakukan.</p>
+      <fieldset class="fuel-quick-purpose fuel-quick-choice-start">
+        <legend>MAU CEK APA?</legend>
+        <div class="fuel-quick-choice-grid">
+          <label class="fuel-quick-choice">
+            <input type="radio" name="quickSondingPurpose" value="BEFORE">
+            <span>📥 <b>SEBELUM TRANSFER</b></span>
+          </label>
+          <label class="fuel-quick-choice">
+            <input type="radio" name="quickSondingPurpose" value="AFTER">
+            <span>📤 <b>SESUDAH TRANSFER</b></span>
+          </label>
+          <label class="fuel-quick-choice">
+            <input type="radio" name="quickSondingPurpose" value="CHECK_ONLY">
+            <span>📏 <b>CEK SONDING SAJA</b></span>
+          </label>
         </div>
-        <div>
-            <label for="soundingCheckFront">Sonding Depan (CM)</label>
-            <input type="number" id="soundingCheckFront" min="0" step="0.01" inputmode="decimal" placeholder="Contoh: 36.6" oninput="updateSoundingCheck()">
+      </fieldset>
+      <div id="quickSondingWorkArea" class="fuel-quick-work" hidden>
+        <div id="quickSondingModeTitle" class="fuel-quick-mode-title">Pilih storage yang akan diukur.</div>
+        <div class="fuel-quick-fields">
+          <div class="fuel-quick-field full">
+            <label for="quickSondingStorage">🛢️ Storage yang dicek</label>
+            <select id="quickSondingStorage" disabled><option value="">Memuat Master MT/FT...</option></select>
+          </div>
+          <div class="fuel-quick-source fuel-quick-field full" id="quickSondingSourceBox" hidden>
+            <label id="quickSondingSourceLabel" for="quickSondingSource">🚛 Dari mana?</label>
+            <select id="quickSondingSource" disabled><option value="">-- Pilih sumber solar --</option></select>
+            <button id="quickSondingTransporterPick" type="button" class="fuel-quick-transporter-pick"
+              aria-pressed="false">🚛 TRANSPORTIR — ISI MANUAL</button>
+            <div class="fuel-quick-transporter" id="quickSondingTransporterBox" hidden>
+              <label for="quickSondingTransporter">Nama Transportir (isi manual)</label>
+              <input id="quickSondingTransporter" type="text" maxlength="80" autocomplete="off"
+                placeholder="Contoh: PT SHA / PT DKA" aria-describedby="quickSondingTransporterHint">
+              <small id="quickSondingTransporterHint">Isi nama transportir yang membawa solar, bukan MT.</small>
+            </div>
+          </div>
+          <div class="fuel-quick-field">
+            <label for="quickSondingFront">Sonding Depan (cm)</label>
+            <input id="quickSondingFront" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Contoh: 36.6" disabled>
+          </div>
+          <div class="fuel-quick-field">
+            <label for="quickSondingRear">Sonding Belakang (cm)</label>
+            <input id="quickSondingRear" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Contoh: 36.7" disabled>
+          </div>
         </div>
-        <div>
-            <label for="soundingCheckRear">Sonding Belakang (CM)</label>
-            <input type="number" id="soundingCheckRear" min="0" step="0.01" inputmode="decimal" placeholder="Contoh: 36.7" oninput="updateSoundingCheck()">
+      <div class="fuel-quick-result">
+        <div><small>RATA-RATA</small><strong id="quickSondingAverage">—</strong></div>
+        <div><small>SONDING FINAL</small><strong id="quickSondingFinal">—</strong></div>
+        <div class="fuel-quick-result-liter"><small>HASIL TERA</small><strong id="quickSondingLiters">—</strong></div>
+      </div>
+      <div id="quickSondingSteps" class="fuel-quick-steps" hidden>
+        <div id="quickSondingStepHint" class="fuel-quick-step-title">Tahap 1: Ukur fisik sebelum transfer.</div>
+        <div id="quickSondingSavedBefore" class="fuel-quick-step-state" role="status" aria-live="polite">
+          Pilih FT dan MT asal agar catatan sebelumnya bisa dibaca dari web.
         </div>
-        <div class="tera-result" id="soundingCheckResult">
-            <small>SONDING FINAL</small>
-            <strong>- cm</strong>
+        <div id="quickSondingDelta" class="fuel-quick-delta" hidden></div>
+        <div class="fuel-quick-step-actions">
+          <button type="button" id="quickSondingSaveBefore" disabled>1. SIMPAN SONDING SEBELUM</button>
+          <button type="button" id="quickSondingSaveAfter" class="fuel-quick-after-btn" disabled>2. SIMPAN SONDING SESUDAH</button>
         </div>
+        <p class="fuel-quick-step-disclaimer">Pengukuran fisik diinput Fuelman. Catatan sebelum/sesudah disimpan di Supabase agar bisa dilanjutkan setelah refresh. Ini bukan transaksi transfer dan tidak mengubah stok.</p>
+      </div>
+      <div id="quickSondingStatus" class="fuel-quick-status" role="status" aria-live="polite"></div>
+      <div class="fuel-quick-actions">
+        <button type="button" id="quickSondingCopy" class="fuel-quick-copy" disabled>📋 SALIN HASIL</button>
+        <button type="button" id="quickSondingReset" class="fuel-quick-reset" title="Mulai ulang. Pengecekan SEBELUM yang masih aktif harus dikonfirmasi pembatalannya.">BERSIHKAN / MULAI BARU</button>
+      </div>
+      <p class="fuel-quick-note">Pencatatan cek saja. Transfer resmi tetap melalui menu Stock.</p>
+      </div>
+      <details class="fuel-quick-tutorial">
+        <summary>📘 Butuh bantuan? Lihat cara pakai</summary>
+        <div class="fuel-quick-guide">
+          <p><b>Sebelum transfer:</b> Cek FT: pilih asal MT/Transportir. Cek MT: pilih FT tujuan untuk mengirim solar, atau pilih Transportir untuk menerima solar. Nama Transportir diisi manual. Ukur lalu SIMPAN SEBELUM.</p>
+          <p><b>Sesudah transfer:</b> Kalau ada catatan SEBELUM, pilih pasangan yang sama dan simpan hasil SESUDAH untuk menghitung Total TF. Kalau tim tidak mencatat SEBELUM, cukup isi sonding SESUDAH lalu tekan SALIN HASIL. Total TF tidak ditampilkan karena tidak ada pembanding. Bukti sonding bukan transaksi penerimaan/transfer resmi.</p>
+          <p><b>Cek sonding saja:</b> Pilih storage dan ukur. Tidak perlu MT asal atau penyimpanan sebelum/sesudah.</p>
+          <p>Hasil perbandingan berdasarkan tabel tera web dan bukan nilai transfer resmi. Transaksi stok tetap di menu Stock.</p>
+        </div>
+      </details>
     </div>
-    <div class="status" id="soundingCheckStatus"></div>
-    <details class="copy-report-card">
-        <summary>Hasil Cek Sonding Siap Salin</summary>
-        <div class="copy-report-content">
-            <pre id="soundingCheckCopyPreview" class="copy-report-preview">Belum ada hasil pengecekan.</pre>
-            <button class="copy-report-btn" type="button" onclick="copySoundingCheck()">SALIN HASIL CEK SONDING</button>
-        </div>
-    </details>
-    </div>
-</div>
+  </section>
 
 <div class="panel workflow-panel opening-panel" data-step="01">
     <h3>1. Stock Opening Awal Shift</h3>
@@ -2411,11 +2594,12 @@ function confirmNearCapacity(storage,projectedQty,context=""){
 function showCapacityAlertOnce(stock){
     if(STOCK_SAVE_LOCK)return;
 
-    const critical=STORAGES
-        .filter(storage=>capacityPercent(storage,stock[storage])<STOCK_CRITICAL_PCT)
+    const visibleStorages=visibleStoragesForAccount();
+    const critical=visibleStorages
+        .filter(storage=>stock[storage]!==null && stock[storage]!==undefined && capacityPercent(storage,stock[storage])<STOCK_CRITICAL_PCT)
         .map(storage=>capacityMessage(storage,stock[storage]));
-    const high=STORAGES
-        .filter(storage=>capacityPercent(storage,stock[storage])>=CAPACITY_WARNING_PCT)
+    const high=visibleStorages
+        .filter(storage=>stock[storage]!==null && stock[storage]!==undefined && capacityPercent(storage,stock[storage])>=CAPACITY_WARNING_PCT)
         .map(storage=>capacityMessage(storage,stock[storage]));
 
     const banner=document.getElementById("stockLevelAlert");
@@ -2603,8 +2787,18 @@ function fillStorageSelect(id,allowBlank=false){
     if(!el)return;
 
     el.innerHTML=allowBlank?'<option value="">-</option>':"";
-
-    STORAGES.forEach(storage=>{
+    let options=STORAGES.slice();
+    if(isBoundFuelmanSession()){
+        const ft=String(ACTIVE_FUELMAN_SESSION.fuel_truck).toUpperCase();
+        if(id==="transferSource" || id==="editSource" || id==="editDestination"){
+            options=STORAGES.slice();
+        }else if(id==="soundingCheckStorage"){
+            options=visibleStoragesForAccount();
+        }else{
+            options=[ft];
+        }
+    }
+    options.forEach(storage=>{
         const option=document.createElement("option");
         option.value=storage;
         option.textContent=storageLabel(storage);
@@ -3148,6 +3342,46 @@ function closingStoragesForAccount(){
         return STORAGE_ROWS.filter(row=>row.active!==false && row.storage_type==="MT").map(row=>row.code);
     }
     return ACTIVE_FUELMAN_SESSION.fuel_truck?[ACTIVE_FUELMAN_SESSION.fuel_truck]:[];
+}
+
+function isBoundFuelmanSession(){
+    return CURRENT_PROFILE?.role==="fuelman" &&
+        ACTIVE_FUELMAN_SESSION?.duty_type==="FUELMAN" &&
+        !!ACTIVE_FUELMAN_SESSION.fuel_truck;
+}
+
+function visibleStoragesForAccount(){
+    if(CURRENT_PROFILE?.role!=="fuelman" || !ACTIVE_FUELMAN_SESSION)return STORAGES.slice();
+    if(ACTIVE_FUELMAN_SESSION.duty_type==="PIC_TRANSFER")return STORAGES.slice();
+    const ft=String(ACTIVE_FUELMAN_SESSION.fuel_truck||"").toUpperCase();
+    return STORAGE_ROWS
+        .filter(row=>row.active!==false && (row.storage_type==="MT" || row.code===ft))
+        .map(row=>row.code);
+}
+
+function applyFuelmanClosingLock(closingRows){
+    if(!isBoundFuelmanSession())return false;
+    const ft=String(ACTIVE_FUELMAN_SESSION.fuel_truck).toUpperCase();
+    const closed=(closingRows||[]).some(row=>String(row.storage||"").toUpperCase()===ft);
+    if(!closed)return false;
+    document.body.classList.add("fuelman-shift-closed");
+    const banner=document.getElementById("fuelmanClosedBanner");
+    if(banner){
+        banner.hidden=false;
+        banner.textContent=ft+" SUDAH CLOSING. Semua input dan transaksi Fuelman pada shift ini dikunci. Koreksi hanya dapat dilakukan Admin/GL.";
+    }
+    const panels=["#quickSondingPanel",".opening-panel",".receipt-panel",".transfer-panel",".closing-panel"];
+    panels.forEach(selector=>{
+        document.querySelectorAll(selector).forEach(panel=>{
+            panel.querySelectorAll("input,select,textarea,button").forEach(control=>{
+                const id=control.id||"";
+                const isReadOnlyAction=/copy|toggle|history/i.test(id) ||
+                    /copy[A-Z]|openClosingHistory|toggleStockPanel/i.test(control.getAttribute("onclick")||"");
+                if(!isReadOnlyAction)control.disabled=true;
+            });
+        });
+    });
+    return true;
 }
 
 function buildClosingCopyReport(){
@@ -4308,6 +4542,8 @@ async function loadFuelmanSession(){
     }
 
     ACTIVE_FUELMAN_SESSION={...data[0],duty_type:data[0].duty_type||"FUELMAN"};
+    window.KPP_ACTIVE_FUELMAN_SESSION=ACTIVE_FUELMAN_SESSION;
+    refreshStorageInputs();
     configureClosingFtMeter();
     try{await loadClosingFtMeter();}catch(error){
       document.getElementById("closingStatus").textContent="Flowmeter belum dapat dimuat: "+error.message;
@@ -4360,6 +4596,10 @@ function stockWithDeadline(request,ms,label){
 async function stockCanSubmitReceipt(){
     const {tanggal,shift}=getPeriod();
     const storage=document.getElementById("receiptDestination")?.value;
+    if(isBoundFuelmanSession() && storage!==ACTIVE_FUELMAN_SESSION.fuel_truck){
+        alert("Penerimaan Fuelman hanya boleh masuk ke FT "+ACTIVE_FUELMAN_SESSION.fuel_truck+".");
+        return false;
+    }
     const validPeriod=/^\d{4}-\d{2}-\d{2}$/.test(tanggal) && (shift===1 || shift===2);
     if(!CURRENT_PROFILE || !validPeriod || !STORAGE_ROWS.some(row=>row.code===storage)){
         alert("Akun, periode, atau Master storage belum siap. Draft masih aman. Muat ulang halaman.");
@@ -4559,16 +4799,24 @@ async function loadStock(){
     CURRENT_SYSTEM_STOCK={...bookStock};
 
     startStockAutoRefresh();
+    const visibleCodes=visibleStoragesForAccount();
+    const visibleCodeSet=new Set(visibleCodes);
+    const visibleStock=Object.fromEntries(visibleCodes.map(code=>[code,displayStock[code]]));
+    const visibleOpeningRows=(o.data||[]).filter(row=>visibleCodeSet.has(row.storage));
+    const visibleMovementRows=(m.data||[]).filter(row=>
+        visibleCodeSet.has(row.source_storage)||visibleCodeSet.has(row.destination_storage));
+    const visibleFuelRows=(f.data||[]).filter(row=>!isBoundFuelmanSession()||sourceFromFuel(row)===ACTIVE_FUELMAN_SESSION.fuel_truck);
+    const visibleClosingRows=(c.data||[]).filter(row=>visibleCodeSet.has(row.storage));
     renderStockReconciliation({
         tanggal,
         shift,
-        openingRows:o.data||[],
-        movementRows:m.data||[],
-        fuelRows:f.data||[],
-        closingRows:c.data||[],
-        calculatedStock:bookStock
+        openingRows:visibleOpeningRows,
+        movementRows:visibleMovementRows,
+        fuelRows:visibleFuelRows,
+        closingRows:visibleClosingRows,
+        calculatedStock:visibleStock
     });
-    renderStockCards(displayStock,"SISTEM");
+    renderStockCards(visibleStock,"SISTEM");
     if(!STOCK_CLOSING_INPUT_DIRTY){
         renderClosing(bookStock,c.data||[]);
         STOCK_CLOSING_INPUT_DIRTY=false;
@@ -4578,7 +4826,8 @@ async function loadStock(){
     STOCK_DATA_PERIOD=tanggal+":"+shift;
     window.KPPStockDrafts?.onRendered();
     renderMovement(m.data||[],f.data||[]);
-    showCapacityAlertOnce(displayStock);
+    applyFuelmanClosingLock(c.data||[]);
+    showCapacityAlertOnce(visibleStock);
     // Mark ready only when all render components completed successfully.
     STOCK_DATA_READY=true;
     FAST_CLOSING_PERIOD=tanggal+":"+shift;
@@ -4686,18 +4935,19 @@ function renderStockReconciliation({tanggal,shift,openingRows,movementRows,fuelR
     if(!host)return;
 
     const openingTotal=(openingRows||[]).reduce((sum,row)=>sum+n(row.qty),0);
-    const receiptRows=(movementRows||[]).filter(row=>row.jenis==="RECEIPT");
+    const visibleCodes=new Set(Object.keys(calculatedStock||{}));
+    const receiptRows=(movementRows||[]).filter(row=>row.jenis==="RECEIPT" && visibleCodes.has(row.destination_storage));
     const receiptTotalComplete=receiptRows.every(row=>receiptStockQuantity(row)!==null);
     const receiptTotal=receiptRows.reduce((sum,row)=>sum+(receiptStockQuantity(row)??0),0);
     const transferOut=(movementRows||[])
-        .filter(row=>row.jenis==="TRANSFER")
+        .filter(row=>row.jenis==="TRANSFER" && visibleCodes.has(row.source_storage))
         .reduce((sum,row)=>sum+(row.source_measured_qty!==null&&row.source_measured_qty!==undefined
             ?n(row.source_measured_qty):n(row.qty)),0);
     const transferIn=(movementRows||[])
-        .filter(row=>row.jenis==="TRANSFER")
+        .filter(row=>row.jenis==="TRANSFER" && visibleCodes.has(row.destination_storage))
         .reduce((sum,row)=>sum+(row.destination_measured_qty!==null&&row.destination_measured_qty!==undefined
             ?n(row.destination_measured_qty):n(row.qty)),0);
-    const fuelTotal=(fuelRows||[]).reduce((sum,row)=>sum+n(row.fuel),0);
+    const fuelTotal=(fuelRows||[]).filter(row=>visibleCodes.has(sourceFromFuel(row))).reduce((sum,row)=>sum+n(row.fuel),0);
     const missingOpening=Object.values(calculatedStock||{}).some(value=>value===null || value===undefined);
     const calculatedTotal=Object.values(calculatedStock||{}).reduce((sum,value)=>sum+n(value),0);
     const closingRowsValid=(closingRows||[]).filter(row=>row.actual_qty!==null&&row.actual_qty!==undefined);
@@ -4751,13 +5001,15 @@ function renderStockReconciliation({tanggal,shift,openingRows,movementRows,fuelR
 }
 
 function renderStockCards(stock,sourceLabel="SISTEM"){
-    const missingStorages=STORAGES.filter(code=>stock[code]===null || stock[code]===undefined);
+    const visibleStorages=visibleStoragesForAccount();
+    const missingStorages=visibleStorages.filter(code=>stock[code]===null || stock[code]===undefined);
     const incomplete=missingStorages.length>0;
-    const total=Object.values(stock).reduce((sum,value)=>sum+n(value),0);
+    const total=visibleStorages.reduce((sum,code)=>sum+n(stock[code]),0);
+    const visibleCapacity=visibleStorages.reduce((sum,code)=>sum+capacity(code),0);
     const cards=document.getElementById("stockCards");
     cards.innerHTML="";
 
-    STORAGES.forEach(storage=>{
+    visibleStorages.forEach(storage=>{
         const row=storageRow(storage);
         const context=row?.warehouse ? row.warehouse : (row?.display_name && row.display_name!==storage ? row.display_name : "");
         const cap=capacity(storage);
@@ -4803,7 +5055,7 @@ function renderStockCards(stock,sourceLabel="SISTEM"){
         </div>`;
     });
 
-    const totalPct=TOTAL_CAPACITY>0 ? (total/TOTAL_CAPACITY)*100 : 0;
+    const totalPct=visibleCapacity>0 ? (total/visibleCapacity)*100 : 0;
     const totalState=totalPct<STOCK_CRITICAL_PCT?"critical":totalPct<STOCK_WARNING_PCT?"low":totalPct>=CAPACITY_WARNING_PCT?"high":"safe";
     const totalCardClass=totalState==="critical"?"capacity-critical":totalState==="low"?"capacity-low":totalState==="high"?"capacity-high":"capacity-safe";
     const totalStatus=totalState==="critical"?"KRITIS":totalState==="low"?"RENDAH":totalState==="high"?"TINGGI":"AMAN";
@@ -4811,12 +5063,12 @@ function renderStockCards(stock,sourceLabel="SISTEM"){
     document.getElementById("stockTotalWide").innerHTML=`
     <div class="stock-total-card ${totalCardClass}">
         <div class="stock-total-main">
-            <small>TOTAL STOCK ALL WHS • ${incomplete?"BELUM LENGKAP":esc(sourceLabel)}</small>
+            <small>${isBoundFuelmanSession()?"TOTAL STOCK MT + FT ANDA":"TOTAL STOCK ALL WHS"} • ${incomplete?"BELUM LENGKAP":esc(sourceLabel)}</small>
             <strong>${incomplete?"Belum lengkap":fmt(total)}</strong>
         </div>
         <div class="stock-total-side">
             <div class="stock-total-compact">
-                <span>KAPASITAS TOTAL ${fmt(TOTAL_CAPACITY)}</span>
+                <span>KAPASITAS TAMPIL ${fmt(visibleCapacity)}</span>
                 <strong class="capacity-${totalState}-text">${incomplete?"Opening belum lengkap":pct(totalPct)+"% | "+totalStatus}</strong>
             </div>
         </div>
@@ -5077,12 +5329,21 @@ function renderMovement(movementData,fuelData){
     const body=document.getElementById("movementBody");
     body.innerHTML="";
 
-    CURRENT_MOVEMENTS=(movementData||[]).map(row=>({...row}));
+    const boundFt=isBoundFuelmanSession()?String(ACTIVE_FUELMAN_SESSION.fuel_truck).toUpperCase():"";
+    const scopedMovements=isBoundFuelmanSession()
+        ?(movementData||[]).filter(row=>
+            String(row.source_storage||"").toUpperCase()===boundFt ||
+            String(row.destination_storage||"").toUpperCase()===boundFt)
+        :(movementData||[]);
+    const scopedFuel=isBoundFuelmanSession()
+        ?(fuelData||[]).filter(row=>sourceFromFuel(row)===boundFt)
+        :(fuelData||[]);
+    CURRENT_MOVEMENTS=scopedMovements.map(row=>({...row}));
 
     const canEdit=isStockEditor();
     const rows=[];
 
-    movementData.forEach(row=>{
+    scopedMovements.forEach(row=>{
         rows.push({
             source_type:"stock",
             id:row.id,
@@ -5098,7 +5359,7 @@ function renderMovement(movementData,fuelData){
         });
     });
 
-    fuelData.forEach(row=>{
+    scopedFuel.forEach(row=>{
         rows.push({
             source_type:"fuel",
             id:row.id,
@@ -5320,6 +5581,10 @@ async function saveReceipt(){
     if(CURRENT_PROFILE && CURRENT_PROFILE.role==="fuelman"){
         if(!ACTIVE_FUELMAN_SESSION){
             window.location.replace("fuelman.html");
+            return;
+        }
+        if(ACTIVE_FUELMAN_SESSION.duty_type==="FUELMAN" && destination_storage!==ACTIVE_FUELMAN_SESSION.fuel_truck){
+            alert("Penerimaan hanya boleh masuk ke FT "+ACTIVE_FUELMAN_SESSION.fuel_truck+".");
             return;
         }
         operator=ACTIVE_FUELMAN_SESSION.fuelman_name||CURRENT_PROFILE.display_name||operator;
@@ -5549,9 +5814,18 @@ async function stockCanSubmitTransfer(source,destination,period){
     }
     if(status)status.textContent="Memeriksa Opening, Closing, dan saldo MT sumber dari server...";
     try{
-        const {data,error}=await stockWithDeadline(db.rpc("get_stock_closing_fast_snapshot",{
-            p_tanggal:period.tanggal,p_shift:period.shift,p_storages:[source,destination]
-        }),8000,"Pengecekan Transfer");
+        const fuelmanBound=isBoundFuelmanSession();
+        if(fuelmanBound && destination!==ACTIVE_FUELMAN_SESSION.fuel_truck)
+            throw new Error("Tujuan transfer Fuelman harus FT "+ACTIVE_FUELMAN_SESSION.fuel_truck+".");
+        const snapshotCall=fuelmanBound
+            ?db.rpc("get_fuelman_transfer_snapshot",{
+                p_tanggal:period.tanggal,p_shift:period.shift,
+                p_source_storage:source,p_destination_storage:destination
+            })
+            :db.rpc("get_stock_closing_fast_snapshot",{
+                p_tanggal:period.tanggal,p_shift:period.shift,p_storages:[source,destination]
+            });
+        const {data,error}=await stockWithDeadline(snapshotCall,8000,"Pengecekan Transfer");
         if(error || !data?.ok || !Array.isArray(data.rows))
             throw new Error(error?.message||"Snapshot stock server tidak lengkap.");
         const current=getPeriod();
@@ -5605,6 +5879,10 @@ async function saveTransfer(){
     if(CURRENT_PROFILE && CURRENT_PROFILE.role==="fuelman"){
         if(!ACTIVE_FUELMAN_SESSION){
             window.location.replace("fuelman.html");
+            return;
+        }
+        if(ACTIVE_FUELMAN_SESSION.duty_type==="FUELMAN" && destination_storage!==ACTIVE_FUELMAN_SESSION.fuel_truck){
+            alert("Tujuan transfer hanya boleh FT "+ACTIVE_FUELMAN_SESSION.fuel_truck+".");
             return;
         }
         operator=ACTIVE_FUELMAN_SESSION.fuelman_name||CURRENT_PROFILE.display_name||operator;
@@ -6022,7 +6300,10 @@ async function saveClosing(){
             return;
         }
 
-        LAST_COPY_REPORTS.closing=buildClosingCopyReport().text;
+        if(isFuelman && ACTIVE_FUELMAN_SESSION?.duty_type==="FUELMAN"){
+        applyFuelmanClosingLock([{storage:ACTIVE_FUELMAN_SESSION.fuel_truck}]);
+    }
+    LAST_COPY_REPORTS.closing=buildClosingCopyReport().text;
         window.KPPStockDrafts?.clear("closing");
         reasonInput.value="";
         await finishStockSave(
@@ -6236,6 +6517,7 @@ document.addEventListener("kpp-auth-ready",async(event)=>{
 });
 
 </script>
+<script src="fuelman-quick-sonding.js?v=20261220-ft-scope1"></script>
 
 <script>
 /* ===== KPP-FMS STOCK MOBILE WORKFLOW COMPACT v1 ===== */
