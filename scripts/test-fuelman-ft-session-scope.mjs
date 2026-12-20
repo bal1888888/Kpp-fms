@@ -55,7 +55,7 @@ test("Fuelman Closing locks new inputs; only management roles can revise",()=>{
   assert.match(stock,/applyFuelmanClosingLock\(c\.data\|\|\[\]\)/);
   assert.match(stock,/applyFuelmanClosingLock\(\[\{storage:ACTIVE_FUELMAN_SESSION\.fuel_truck\}\]\)/);
   assert.match(sounding,/sessionLocked/);
-  assert.match(migration,/Stock .* sudah Closing/);
+  assert.match(migration,/FT .* sudah Closing|Storage sumber .* sudah Closing/);
   assert.match(migration,/create policy kpp_stock_closing_update[\s\S]*?using \(public\.current_staff_role\(\) in \('gl','admin'\)\)/);
   assert.match(migration,/create policy kpp_fuelman_sessions_update[\s\S]*?using \(public\.current_staff_role\(\) in \('gl','admin','atasan'\)\)/);
 });
