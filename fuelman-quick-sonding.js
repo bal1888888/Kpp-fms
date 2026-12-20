@@ -31,6 +31,16 @@
   let justCompletedId = null;
   const inputDrafts = new Map();
   let activeDraftKey = "";
+
+  window.addEventListener("kpp-fuelman-session-changed",()=>{
+    ready=false;
+    loading=null;
+    rows=[];
+    activeFuelmanSession=window.KPP_ACTIVE_FUELMAN_SESSION||null;
+    if(panel && !panel.classList.contains("hidden")){
+      load().catch(error=>message(error.message||error,true));
+    }
+  });
   function draftKey() {
     if (!purpose()) return "";
     const origin = selectedOrigin();
