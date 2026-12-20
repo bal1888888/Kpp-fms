@@ -761,6 +761,7 @@ async function loadActiveSession(){
 
   currentSession=(data&&data.length)?data[0]:null;
   window.KPP_ACTIVE_FUELMAN_SESSION=currentSession;
+  window.dispatchEvent(new Event("kpp-fuelman-session-changed"));
 
   if(!currentSession){
     show("startPanel");
