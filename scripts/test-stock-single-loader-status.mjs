@@ -46,7 +46,7 @@ test("Stock HTML cache-busts both loader injector and status module",()=>{
  assert.match(stock,/storage-master\.js\?v=20261213-mt04-continuous2/);
  assert.match(storage,/stock-status-hardening\.js\?v=20261021-soft-palette6/);
  const fullStart=stock.indexOf("async function loadStock(){");
- const meta=stock.indexOf("updateStockRefreshMeta(tanggal,shift);",fullStart);
+ const meta=stock.indexOf('runStockRender("Status refresh",()=>updateStockRefreshMeta(tanggal,shift),renderFailures);',fullStart);
  assert.ok(fullStart>=0 && meta>fullStart);
  assert.match(stock,/STOCK_DATA_READY=true/);
  assert.match(stock,/get_stock_closing_fast_snapshot/);
