@@ -33,7 +33,10 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Run static checks
-        run: npm run check
+        run: npm run check:static
+
+      - name: Run full regression suite
+        run: npm run test:all
 
   postgres-integration:
     runs-on: ubuntu-latest
