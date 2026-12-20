@@ -152,3 +152,4 @@ jobs:
           scripts/test-stock-closing-balance-readiness.mjs
           scripts/test-fast-stock-closing-snapshot.mjs
           scripts/test-fuelman-meter-lifecycle.mjs
+          scripts/test-rendering-safety.mjs
