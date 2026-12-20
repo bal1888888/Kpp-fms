@@ -3756,7 +3756,13 @@ function updateReceiptCalculation(){
         document.getElementById("receiptTankQtyLabel"),
         document.getElementById("receiptTankHeightBefore"),
         document.getElementById("receiptTankHeightAfter"),
-        document.getElementById("receiptStatus")
+        document.getElementById("receiptStatus"),
+        document.getElementById("receiptTransporter"),
+        document.getElementById("receiptReference"),
+        document.getElementById("receiptOperator"),
+        document.getElementById("receiptArrivalTime"),
+        document.getElementById("receiptDoQty"),
+        document.getElementById("receiptDoFinal")
     ];
     if(requiredReceiptElements.some(el=>!el)){
         console.warn("Perhitungan Penerimaan dilewati: elemen form belum tersedia pada DOM ini.");
