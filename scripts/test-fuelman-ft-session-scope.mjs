@@ -13,7 +13,7 @@ const migration=read("supabase/migrations/20261220150000_fuelman_ft_session_scop
 
 test("Fuelman stock display is all MT plus the FT bound to the active session",()=>{
   assert.match(stock,/function visibleStoragesForAccount\(\)/);
-  assert.match(stock,/row\.storage_type==="MT" \|\| row\.code===ft/);
+  assert.match(stock,/row\.storage_type==="MT" \|\| String\(row\.code\|\|""\)\.toUpperCase\(\)===ft/);
   assert.match(stock,/renderStockCards\(visibleStock,"SISTEM"\)/);
   assert.match(stock,/KPP_ACTIVE_FUELMAN_SESSION=ACTIVE_FUELMAN_SESSION/);
 });
@@ -37,7 +37,7 @@ test("Fuelman transfer source remains unrestricted while destination is session-
 test("Stock Cek Sonding reuses the Fuelman component and FT scope",()=>{
   assert.match(stock,/id="quickSondingPanel"/);
   assert.match(stock,/fuelman-quick-sonding\.js\?v=20261220-ft-scope1/);
-  assert.match(sounding,/list\.filter\(item=>item\.storage_type==="MT" \|\| item\.code===activeFuelmanSession\.fuel_truck\)/);
+  assert.match(sounding,/list\.filter\(item=>item\.storage_type==="MT" \|\| String\(item\.code\|\|""\)\.toUpperCase\(\)===String\(activeFuelmanSession\.fuel_truck\|\|""\)\.toUpperCase\(\)\)/);
   assert.match(migration,/kpp_guard_fuelman_sonding_session_scope/);
   assert.match(migration,/kpp_guard_fuelman_mt_outbound_session_scope/);
 });
