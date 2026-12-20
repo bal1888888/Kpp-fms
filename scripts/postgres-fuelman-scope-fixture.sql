@@ -40,11 +40,11 @@ create table public.fuel_history(
 );
 create table public.fuelman_sonding_checks(
   id bigint generated always as identity primary key,user_id uuid not null,tanggal date not null,
-  shift integer not null,storage text not null
+  shift integer not null,storage text not null,status text not null default 'OPEN'
 );
 create table public.fuelman_mt_outbound_checks(
   id bigint generated always as identity primary key,user_id uuid not null,tanggal date not null,
-  shift integer not null,storage_mt text not null,destination_ft text not null
+  shift integer not null,storage_mt text not null,destination_ft text not null,status text not null default 'OPEN'
 );
 
 create function private.kpp_stock_system_qty(p_tanggal date,p_shift integer,p_storage text)
@@ -95,19 +95,19 @@ for insert to authenticated with check(true);
 create policy kpp_fuel_history_select on public.fuel_history
 for select to authenticated using(true);
 
-create policy kpp_fuelman_sonding_select on public.fuelman_sonding_checks
+create policy "Fuelman reads own sounding checks" on public.fuelman_sonding_checks
 for select to authenticated using(user_id=auth.uid());
 create policy kpp_fuelman_sonding_insert on public.fuelman_sonding_checks
 for insert to authenticated with check(user_id=auth.uid());
-create policy kpp_fuelman_sonding_update on public.fuelman_sonding_checks
-for update to authenticated using(user_id=auth.uid()) with check(user_id=auth.uid());
+create policy "Fuelman completes own sounding check" on public.fuelman_sonding_checks
+for update to authenticated using(user_id=auth.uid() and status='OPEN') with check(user_id=auth.uid() and status in ('COMPLETED','CANCELLED','OPEN'));
 
-create policy kpp_fuelman_mt_outbound_select on public.fuelman_mt_outbound_checks
+create policy "Fuelman views own MT outbound checks" on public.fuelman_mt_outbound_checks
 for select to authenticated using(user_id=auth.uid());
 create policy kpp_fuelman_mt_outbound_insert on public.fuelman_mt_outbound_checks
 for insert to authenticated with check(user_id=auth.uid());
-create policy kpp_fuelman_mt_outbound_update on public.fuelman_mt_outbound_checks
-for update to authenticated using(user_id=auth.uid()) with check(user_id=auth.uid());
+create policy "Fuelman completes or cancels own MT outbound checks" on public.fuelman_mt_outbound_checks
+for update to authenticated using(user_id=auth.uid() and status='OPEN') with check(user_id=auth.uid() and status in ('COMPLETED','CANCELLED','OPEN'));
 
 grant usage on schema public,auth,private to authenticated;
 grant execute on function auth.uid() to authenticated;
