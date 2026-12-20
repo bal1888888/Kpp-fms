@@ -4391,7 +4391,17 @@ function updateTransferCalculation(){
         document.getElementById("transferSourceHeightAfter"),
         document.getElementById("transferDestinationHeightBefore"),
         document.getElementById("transferDestinationHeightAfter"),
-        document.getElementById("transferStatus")
+        document.getElementById("transferStatus"),
+        document.getElementById("transferMeterStart"),
+        document.getElementById("transferMeterEnd"),
+        document.getElementById("transferSourceSoundingQty"),
+        document.getElementById("transferSourceSoundingQtyLabel"),
+        document.getElementById("transferQtyLabel"),
+        document.getElementById("transferSourceAuditTitle"),
+        document.getElementById("transferDestinationSummaryLabel"),
+        document.getElementById("transferSourceSoundingSummaryLabel"),
+        document.getElementById("transferSourceSoundingMeasured"),
+        document.getElementById("transferDestinationMeasured")
     ];
     if(requiredTransferElements.some(el=>!el)){
         console.warn("Perhitungan Transfer dilewati: elemen form belum tersedia pada DOM ini.");
