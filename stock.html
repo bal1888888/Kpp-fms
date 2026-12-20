@@ -6522,9 +6522,9 @@ document.addEventListener("kpp-auth-ready",async(event)=>{
     }
 
     applyFuelmanIdentity();
-    if(CURRENT_PROFILE?.role==="fuelman"){
-        // Keep the Fuelman stock dashboard and its FT Closing section visible,
-        // overriding any stale collapse preference saved on this browser.
+    if(["fuelman","admin"].includes(CURRENT_PROFILE?.role)){
+        // Keep the Stock dashboard, reconciliation, Closing, and movement visible
+        // for Fuelman and Admin, overriding stale browser collapse preferences.
         const position=document.getElementById("stockPositionContent");
         const positionBtn=document.getElementById("toggleStockPositionBtn");
         if(position)position.hidden=false;
@@ -6549,6 +6549,9 @@ document.addEventListener("kpp-auth-ready",async(event)=>{
                 "04":false
             }));
         }catch(_error){}
+        // Admin must also land on the full movement history without an old
+        // browser preference collapsing the panel.
+        setStockPanelCollapsed("movement",false,true);
     }
     setAdminMovementTools();
     window.KPPStockDrafts?.start(window.KPP_SESSION?.user?.id||CURRENT_PROFILE?.user_id);
@@ -6647,7 +6650,7 @@ document.addEventListener("kpp-auth-ready",async(event)=>{
       btn.textContent="SEMBUNYIKAN";
       btn.setAttribute("aria-label","Sembunyikan atau tampilkan panel "+(title.textContent||""));
       head.appendChild(btn);
-      const initial=(CURRENT_PROFILE?.role==="fuelman" && panel.dataset.step==="04")?false:(hasSaved?prefs[panel.dataset.step]===true:isMobile());
+      const initial=(["fuelman","admin"].includes(CURRENT_PROFILE?.role) && panel.dataset.step==="04")?false:(hasSaved?prefs[panel.dataset.step]===true:isMobile());
       setCollapsed(panel,initial,{persist:false});
       const toggle=()=>setCollapsed(panel,!panel.classList.contains("is-collapsed"),{persist:true,focus:true});
       btn.addEventListener("click",e=>{e.stopPropagation();toggle()});
