@@ -3532,7 +3532,10 @@ function renderOpeningCopyPreview(tera=null){
 function renderReceiptCopyPreview(measurement=null){
     const hasCurrent=[
         "receiptMeterStart","receiptMeterEnd","receiptTankHeightBefore","receiptTankHeightAfter"
-    ].some(id=>document.getElementById(id).value!=="");
+    ].some(id=>{
+        const field=document.getElementById(id);
+        return !!field && field.value!=="";
+    });
     setCopyPreview(
         "receiptCopyPreview",
         !hasCurrent && LAST_COPY_REPORTS.receipt
@@ -3545,7 +3548,10 @@ function renderTransferCopyPreview(measurement=null){
     const hasCurrent=[
         "transferSourceHeightBefore","transferSourceHeightAfter",
         "transferDestinationHeightBefore","transferDestinationHeightAfter"
-    ].some(id=>document.getElementById(id).value!=="");
+    ].some(id=>{
+        const field=document.getElementById(id);
+        return !!field && field.value!=="";
+    });
     setCopyPreview(
         "transferCopyPreview",
         !hasCurrent && LAST_COPY_REPORTS.transfer
