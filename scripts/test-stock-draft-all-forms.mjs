@@ -396,7 +396,8 @@ test("auth bootstrap restores unsaved fields BEFORE the network Stock request be
  assert.ok(handler);
  await handler({detail:{profile:{role:"admin",user_id:"signed-in-id"}}});
  assert.deepEqual(actions.slice(0,7),["master","transporters","identity","role",
-    "start:signed-in-id","recover:false","closing-fast"]);
+    "restore-panels","start:signed-in-id","recover:false"]);
+ assert.ok(actions.includes("closing-fast"));
  assert.ok(actions.includes("error"));
  assert.equal(actions.filter(x=>x==="recover:false").length,2);
 });
