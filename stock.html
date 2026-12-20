@@ -3664,12 +3664,18 @@ function teraFromInput(storage,inputId){
 
 
 function updateSoundingCheck(){
-    const storage=document.getElementById("soundingCheckStorage").value;
-    const frontText=document.getElementById("soundingCheckFront").value;
-    const rearText=document.getElementById("soundingCheckRear").value;
+    // Legacy standalone sounding-check controls are not rendered on Stock.
+    // Draft recovery still calls this hook, so treat the absent panel as a no-op.
+    const storageInput=document.getElementById("soundingCheckStorage");
+    const frontInput=document.getElementById("soundingCheckFront");
+    const rearInput=document.getElementById("soundingCheckRear");
     const result=document.getElementById("soundingCheckResult");
     const status=document.getElementById("soundingCheckStatus");
     const preview=document.getElementById("soundingCheckCopyPreview");
+    if(!storageInput||!frontInput||!rearInput||!result||!status||!preview)return null;
+    const storage=storageInput.value;
+    const frontText=frontInput.value;
+    const rearText=rearInput.value;
     if(!storage||frontText===""||rearText===""){
         result.classList.remove("error");
         result.innerHTML="<small>SONDING FINAL</small><strong>- cm</strong>";
