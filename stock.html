@@ -6509,21 +6509,6 @@ syncTransferDestination();
 updateOpeningConversion();
 updateReceiptCalculation();
 
-
-// Admin/Fuelman: buka Posisi Stock segera saat autentikasi selesai.
-// Listener terpisah agar panel tidak menunggu load Master/Transportir.
-// Pastikan perubahan panel ikut terbit pada publikasi GitHub Pages berikutnya.
-document.addEventListener("kpp-auth-ready",(event)=>{
-    const role=String(event.detail?.profile?.role||"").toLowerCase();
-    if(!["admin","fuelman"].includes(role))return;
-    const panel=document.querySelector(".stock-position-panel");
-    const position=document.getElementById("stockPositionContent");
-    const button=document.getElementById("toggleStockPositionBtn");
-    if(panel){panel.hidden=false;panel.classList.remove("hidden");panel.style.setProperty("display","block","important");}
-    if(position){position.hidden=false;position.removeAttribute("hidden");position.classList.remove("hidden");position.style.setProperty("display","block","important");}
-    if(button){button.textContent="SEMBUNYIKAN";button.setAttribute("aria-expanded","true");}
-});
-
 document.addEventListener("kpp-auth-ready",async(event)=>{
     CURRENT_PROFILE=event.detail.profile;
 
@@ -6536,37 +6521,6 @@ document.addEventListener("kpp-auth-ready",async(event)=>{
     }
 
     applyFuelmanIdentity();
-    if(["fuelman","admin"].includes(CURRENT_PROFILE?.role)){
-        // Keep the Stock dashboard, reconciliation, Closing, and movement visible
-        // for Fuelman and Admin, overriding stale browser collapse preferences.
-        const position=document.getElementById("stockPositionContent");
-        const positionBtn=document.getElementById("toggleStockPositionBtn");
-        if(position)position.hidden=false;
-        if(positionBtn){positionBtn.textContent="SEMBUNYIKAN";if(typeof positionBtn.setAttribute==="function")positionBtn.setAttribute("aria-expanded","true");}
-        const reconciliation=document.getElementById("stockReconciliation");
-        const reconciliationBtn=document.getElementById("toggleStockReconciliationBtn");
-        if(reconciliation)reconciliation.hidden=false;
-        if(reconciliationBtn){reconciliationBtn.textContent="SEMBUNYIKAN";if(typeof reconciliationBtn.setAttribute==="function")reconciliationBtn.setAttribute("aria-expanded","true");}
-        try{
-            const prefs=JSON.parse(localStorage.getItem("kpp-stock-position-visibility-v1")||"{}");
-            localStorage.setItem("kpp-stock-position-visibility-v1",JSON.stringify({
-                ...(prefs&&typeof prefs==="object"&&!Array.isArray(prefs)?prefs:{}),
-                position:false,reconciliation:false
-            }));
-        }catch(_error){}
-        const closing=document.querySelector(".closing-panel[data-step='04']");
-        if(closing)closing.classList.remove("is-collapsed","stock-section-hidden");
-        try{
-            const prefs=JSON.parse(localStorage.getItem("kpp-stock-workflow-collapse-v1")||"{}");
-            localStorage.setItem("kpp-stock-workflow-collapse-v1",JSON.stringify({
-                ...(prefs&&typeof prefs==="object"&&!Array.isArray(prefs)?prefs:{}),
-                "04":false
-            }));
-        }catch(_error){}
-        // Admin must also land on the full movement history without an old
-        // browser preference collapsing the panel.
-        setStockPanelCollapsed("movement",false,true);
-    }
     setAdminMovementTools();
     window.KPPStockDrafts?.start(window.KPP_SESSION?.user?.id||CURRENT_PROFILE?.user_id);
     // Recover the raw non-Closing draft IMMEDIATELY after Master choices load.
@@ -6664,7 +6618,7 @@ document.addEventListener("kpp-auth-ready",async(event)=>{
       btn.textContent="SEMBUNYIKAN";
       btn.setAttribute("aria-label","Sembunyikan atau tampilkan panel "+(title.textContent||""));
       head.appendChild(btn);
-      const initial=(["fuelman","admin"].includes(CURRENT_PROFILE?.role) && panel.dataset.step==="04")?false:(hasSaved?prefs[panel.dataset.step]===true:isMobile());
+      const initial=hasSaved?prefs[panel.dataset.step]===true:isMobile();
       setCollapsed(panel,initial,{persist:false});
       const toggle=()=>setCollapsed(panel,!panel.classList.contains("is-collapsed"),{persist:true,focus:true});
       btn.addEventListener("click",e=>{e.stopPropagation();toggle()});
