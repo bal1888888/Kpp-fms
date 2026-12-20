@@ -410,10 +410,8 @@
       const {data,error} = await window.KPP.db.from("storage_tera_curves").select("storage_code,points");
       if (error) throw error;
       for (const curve of data || []) window.KPP_TERA.setCustomCurve(curve.storage_code,curve.points);
-      rows = profile?.role==="fuelman"
-        ? (activeFuelmanSession.duty_type==="PIC_TRANSFER"
-            ? list.filter(item=>item.storage_type==="MT")
-            : list.filter(item=>item.storage_type==="MT" || item.code===activeFuelmanSession.fuel_truck))
+      rows = profile?.role==="fuelman" && activeFuelmanSession.duty_type==="FUELMAN"
+        ? list.filter(item=>item.storage_type==="MT" || item.code===activeFuelmanSession.fuel_truck)
         : list;
       sessionLocked=false;
       if(profile?.role==="fuelman" && activeFuelmanSession.duty_type==="FUELMAN"){
