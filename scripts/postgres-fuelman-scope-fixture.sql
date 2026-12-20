@@ -1,3 +1,6 @@
+create role anon;
+create role authenticated;
+
 create schema auth;
 create schema private;
 
