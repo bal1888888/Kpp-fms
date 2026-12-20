@@ -112,3 +112,35 @@ jobs:
             --set ON_ERROR_STOP=1 \
             --file scripts/postgres-fuelman-scope-assertions.sql
 
+
+  fuelman-scope-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+
+      - name: Install test dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Run repository static checks
+        run: npm run check:static
+
+      - name: Run focused Fuelman and Stock regression tests
+        run: >
+          node --test
+          scripts/test-fuelman-ft-session-scope.mjs
+          scripts/test-fuelman-duty-pic-transfer.mjs
+          scripts/test-stock-closing-rpc-security.mjs
+          scripts/test-live-movement-closing-guard.mjs
+          scripts/test-stock-fast-safe-receipt.mjs
+          scripts/test-transfer-posted-logsheet-first.mjs
+          scripts/test-stock-collapsible-aux.mjs
+          scripts/test-stock-daily-mtd-ito.mjs
+          scripts/test-stock-single-loader-status.mjs
