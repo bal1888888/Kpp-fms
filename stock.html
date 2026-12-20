@@ -2776,15 +2776,10 @@ document.addEventListener("click",function(event){
 
 function setAdminMovementTools(){
     const show=isStockEditor();
-
-    document.getElementById("stockAdminTools")
-        .classList.toggle("hidden",!show);
-
-    document.getElementById("selectHead")
-        .classList.toggle("hidden",!show);
-
-    document.getElementById("actionHead")
-        .classList.toggle("hidden",!show);
+    ["stockAdminTools","selectHead","actionHead"].forEach(id=>{
+        const element=document.getElementById(id);
+        if(element)element.classList.toggle("hidden",!show);
+    });
 }
 
 /* Admin/GL recovery: restore the operational panels after the authenticated role is known.
@@ -4917,7 +4912,12 @@ async function loadStock(){
         visibleCodeSet.has(row.source_storage)||visibleCodeSet.has(row.destination_storage));
     const visibleFuelRows=(f.data||[]).filter(row=>!isBoundFuelmanSession()||String(sourceFromFuel(row)||"").toUpperCase()===String(ACTIVE_FUELMAN_SESSION.fuel_truck||"").toUpperCase());
     const visibleClosingRows=(c.data||[]).filter(row=>visibleCodeSet.has(row.storage));
-    renderStockReconciliation({
+    const renderFailures=[];
+    // Render Pergerakan first and isolate every panel. A missing/invalid
+    // Closing control must never prevent valid Stock and Movement data
+    // from appearing on screen.
+    runStockRender("Pergerakan",()=>renderMovement(m.data||[],f.data||[]),renderFailures);
+    runStockRender("Rekonsiliasi",()=>renderStockReconciliation({
         tanggal,
         shift,
         openingRows:visibleOpeningRows,
@@ -4925,40 +4925,46 @@ async function loadStock(){
         fuelRows:visibleFuelRows,
         closingRows:visibleClosingRows,
         calculatedStock:visibleStock
-    });
-    renderStockCards(visibleStock,"SISTEM");
-    const stockSubtitle=document.querySelector(".stock-position-panel .stock-section-sub");
-    if(stockSubtitle && isBoundFuelmanSession())
-        stockSubtitle.textContent="Semua MT dan hanya FT "+ACTIVE_FUELMAN_SESSION.fuel_truck+" yang terikat pada shift aktif.";
+    }),renderFailures);
+    runStockRender("Posisi Stock",()=>renderStockCards(visibleStock,"SISTEM"),renderFailures);
+    runStockRender("Label periode Stock",()=>{
+        const stockSubtitle=document.querySelector(".stock-position-panel .stock-section-sub");
+        if(stockSubtitle && isBoundFuelmanSession())
+            stockSubtitle.textContent="Semua MT dan hanya FT "+ACTIVE_FUELMAN_SESSION.fuel_truck+" yang terikat pada shift aktif.";
+    },renderFailures);
     if(!STOCK_CLOSING_INPUT_DIRTY){
-        renderClosing(bookStock,c.data||[]);
+        runStockRender("Form Closing",()=>renderClosing(bookStock,c.data||[]),renderFailures);
         STOCK_CLOSING_INPUT_DIRTY=false;
     }else{
-        updateClosingDifference();
+        runStockRender("Selisih Closing",()=>updateClosingDifference(),renderFailures);
     }
     STOCK_DATA_PERIOD=tanggal+":"+shift;
-    window.KPPStockDrafts?.onRendered();
-    renderMovement(m.data||[],f.data||[]);
-    applyFuelmanClosingLock(c.data||[]);
-    showCapacityAlertOnce(visibleStock);
-    // Mark ready only when all render components completed successfully.
+    runStockRender("Pemulihan draft",()=>window.KPPStockDrafts?.onRendered(),renderFailures);
+    runStockRender("Penguncian sesi Fuelman",()=>applyFuelmanClosingLock(c.data||[]),renderFailures);
+    runStockRender("Peringatan kapasitas",()=>showCapacityAlertOnce(visibleStock),renderFailures);
+
+    // Database reads and the book calculation are verified independently of
+    // optional UI widgets. Keep the valid data available if one panel fails.
     STOCK_DATA_READY=true;
     FAST_CLOSING_PERIOD=tanggal+":"+shift;
     FAST_CLOSING_READY=true;
-    // Rendering happened before READY=true. Reconcile visible Closing cells
-    // once the verified balance is actually available, without rebuilding
-    // any entered front/rear sounding fields or clearing device drafts.
     closingStoragesForAccount().forEach(storage=>{
         const field=document.getElementById(`height-${storage}`);
         const number=field?.closest("tr")?.querySelector(".closing-system-number");
-        if(number && field.value!=="")
+        if(field && number && field.value!=="")
             number.textContent=stockBookQtyKnown(storage)
                 ?fmt(CURRENT_SYSTEM_STOCK[storage])
                 :closingBalancePendingText(storage);
     });
-    updateClosingDifference();
-    renderClosingCopyPreview();
-    updateStockRefreshMeta(tanggal,shift);
+    runStockRender("Perbandingan Closing",()=>updateClosingDifference(),renderFailures);
+    runStockRender("Preview Closing",()=>renderClosingCopyPreview(),renderFailures);
+    runStockRender("Status refresh",()=>updateStockRefreshMeta(tanggal,shift),renderFailures);
+    if(renderFailures.length){
+        const info=document.getElementById("stockRefreshInfo");
+        const badge=document.getElementById("stockRefreshBadge");
+        if(info)info.textContent+=" | PANEL PERLU DIPERIKSA: "+renderFailures.join(" • ");
+        if(badge){badge.textContent="DATA LIVE • CEK PANEL";badge.classList.add("is-live");}
+    }
     const missing=requiredOpeningStoragesForAccount().filter(code=>!openingCodes.has(code));
     if(missing.length){
         const info=document.getElementById("stockRefreshInfo");
@@ -5034,6 +5040,18 @@ function formatStockDate(value){
     if(parts.length!==3)return value||"-";
     const months=["JAN","FEB","MAR","APR","MEI","JUN","JUL","AGU","SEP","OKT","NOV","DES"];
     return parts[2]+" "+(months[Number(parts[1])-1]||parts[1])+" "+parts[0];
+}
+
+function runStockRender(label,render,failures){
+    try{
+        render();
+        return true;
+    }catch(error){
+        const message=label+": "+String(error?.message||error);
+        failures.push(message);
+        console.error("Stock panel render failed:",label,error);
+        return false;
+    }
 }
 
 function receiptStockQuantity(row){
@@ -5646,8 +5664,12 @@ const doIdentity=v=>String(v||"").trim().toUpperCase().replace(/\s+/g,"");
 async function reloadReceiptPendingDO(){
     const picker=document.getElementById("receiptPendingDO");
     const hint=document.getElementById("receiptPendingHint");
-    const transporter=document.getElementById("receiptTransporter").value;
+    const transporter=document.getElementById("receiptTransporter")?.value||"";
     const targetDate=getPeriod().tanggal;
+    if(!picker||!hint){
+        console.warn("Daftar DO pending dilewati: komponen Penerimaan tidak tersedia pada DOM.");
+        return;
+    }
     const seq=++RECEIPT_PENDING_SEQ;
     RECEIPT_PENDING_DO.clear();
     picker.replaceChildren(new Option("DO baru / belum memilih DO lama",""));
@@ -5681,9 +5703,9 @@ async function reloadReceiptPendingDO(){
             picker.add(new Option(group.reference+" • "+group.day+" • "+
               group.flow.toLocaleString("id-ID")+" / "+group.quantity.toLocaleString("id-ID")+" L",key));
         }
-        const typed=doIdentity(document.getElementById("receiptReference").value);
+        const typed=doIdentity(document.getElementById("receiptReference")?.value||"");
         const current=RECEIPT_PENDING_DO.get(typed);
-        if(current && Number(document.getElementById("receiptDoQty").value)===current.quantity)picker.value=typed;
+        if(current && Number(document.getElementById("receiptDoQty")?.value||0)===current.quantity)picker.value=typed;
         hint.textContent=RECEIPT_PENDING_DO.size?
           "Pilih DO yang belum selesai untuk mengisi nomor dan Qty DO otomatis.":
           "Tidak ada DO terbuka dalam 14 hari terakhir untuk transportir ini.";
