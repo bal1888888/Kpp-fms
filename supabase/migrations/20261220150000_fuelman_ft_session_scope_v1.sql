@@ -361,8 +361,6 @@ using (
   or exists (
     select 1 from public.fuelman_sessions fs
     where fs.user_id=auth.uid() and fs.status='ACTIVE'
-      and fs.tanggal=stock_opening.tanggal
-      and fs.shift='Shift '||stock_opening.shift::text
       and (
         fs.duty_type='PIC_TRANSFER'
         or (
@@ -385,8 +383,6 @@ using (
   or exists (
     select 1 from public.fuelman_sessions fs
     where fs.user_id=auth.uid() and fs.status='ACTIVE'
-      and fs.tanggal=stock_closing.tanggal
-      and fs.shift='Shift '||stock_closing.shift::text
       and (
         fs.duty_type='PIC_TRANSFER'
         or (
@@ -409,12 +405,12 @@ using (
   or exists (
     select 1 from public.fuelman_sessions fs
     where fs.user_id=auth.uid() and fs.status='ACTIVE'
-      and fs.tanggal=stock_movements.tanggal
-      and fs.shift='Shift '||stock_movements.shift::text
       and (
         fs.duty_type='PIC_TRANSFER'
         or (
           fs.duty_type='FUELMAN'
+          and fs.tanggal=stock_movements.tanggal
+          and fs.shift='Shift '||stock_movements.shift::text
           and (
             upper(trim(coalesce(stock_movements.source_storage,'')))=upper(trim(fs.fuel_truck))
             or upper(trim(coalesce(stock_movements.destination_storage,'')))=upper(trim(fs.fuel_truck))
@@ -438,12 +434,12 @@ using (
     or exists (
       select 1 from public.fuelman_sessions fs
       where fs.user_id=auth.uid() and fs.status='ACTIVE'
-        and fs.tanggal=fuel_history.tanggal
-        and fs.shift='Shift '||fuel_history.shift::text
         and (
           fs.duty_type='PIC_TRANSFER'
           or (
             fs.duty_type='FUELMAN'
+            and fs.tanggal=fuel_history.tanggal
+            and fs.shift='Shift '||fuel_history.shift::text
             and (
               upper(trim(coalesce(fuel_history.fuel_truck,'')))=upper(trim(fs.fuel_truck))
               or exists(select 1 from public.storage_master sm
