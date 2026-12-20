@@ -761,7 +761,7 @@ async function loadActiveSession(){
 
   currentSession=(data&&data.length)?data[0]:null;
   window.KPP_ACTIVE_FUELMAN_SESSION=currentSession;
-  window.dispatchEvent(new Event("kpp-fuelman-session-changed"));
+  if(typeof Event==="function" && typeof window.dispatchEvent==="function") window.dispatchEvent(new Event("kpp-fuelman-session-changed"));
 
   if(!currentSession){
     show("startPanel");
@@ -873,7 +873,7 @@ Tanggung jawab: ${responsibility}`))return;
   if(error){status.textContent="❌ "+error.message;return;}
   currentSession=data?.data||null;
   window.KPP_ACTIVE_FUELMAN_SESSION=currentSession;
-  window.dispatchEvent(new Event("kpp-fuelman-session-changed"));
+  if(typeof Event==="function" && typeof window.dispatchEvent==="function") window.dispatchEvent(new Event("kpp-fuelman-session-changed"));
   if(!data?.ok || !currentSession){status.textContent="❌ Sesi belum terkonfirmasi. Refresh halaman sebelum mencoba lagi.";return;}
   meterData=null;meterLoaded=false;
   if(dutyType==="FUELMAN"){
@@ -915,7 +915,7 @@ Wajib sudah Closing: ${responsibility}.`))return;
   if(error){status.textContent="❌ "+error.message+" Buka menu Stock dan lengkapi sonding yang diwajibkan.";return;}
   if(!data?.ok){status.textContent="❌ End Shift belum terkonfirmasi. Refresh halaman sebelum mencoba lagi.";return;}
   currentSession=null;window.KPP_ACTIVE_FUELMAN_SESSION=null;
-  window.dispatchEvent(new Event("kpp-fuelman-session-changed"));
+  if(typeof Event==="function" && typeof window.dispatchEvent==="function") window.dispatchEvent(new Event("kpp-fuelman-session-changed"));
   meterData=null;meterLoaded=false;
   ["meterStart","activeMeterValue"].forEach(id=>document.getElementById(id).value="");
   ["meterStatus","endStatus"].forEach(id=>document.getElementById(id).textContent="");
