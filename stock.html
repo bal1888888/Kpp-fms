@@ -6528,11 +6528,11 @@ document.addEventListener("kpp-auth-ready",async(event)=>{
         const position=document.getElementById("stockPositionContent");
         const positionBtn=document.getElementById("toggleStockPositionBtn");
         if(position)position.hidden=false;
-        if(positionBtn){positionBtn.textContent="SEMBUNYIKAN";positionBtn.setAttribute("aria-expanded","true");}
+        if(positionBtn){positionBtn.textContent="SEMBUNYIKAN";if(typeof positionBtn.setAttribute==="function")positionBtn.setAttribute("aria-expanded","true");}
         const reconciliation=document.getElementById("stockReconciliation");
         const reconciliationBtn=document.getElementById("toggleStockReconciliationBtn");
         if(reconciliation)reconciliation.hidden=false;
-        if(reconciliationBtn){reconciliationBtn.textContent="SEMBUNYIKAN";reconciliationBtn.setAttribute("aria-expanded","true");}
+        if(reconciliationBtn){reconciliationBtn.textContent="SEMBUNYIKAN";if(typeof reconciliationBtn.setAttribute==="function")reconciliationBtn.setAttribute("aria-expanded","true");}
         try{
             const prefs=JSON.parse(localStorage.getItem("kpp-stock-position-visibility-v1")||"{}");
             localStorage.setItem("kpp-stock-position-visibility-v1",JSON.stringify({
