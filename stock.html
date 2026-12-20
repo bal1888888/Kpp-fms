@@ -4987,7 +4987,7 @@ async function loadStock(){
         if(info)info.textContent="STOCK BELUM TERBARU: "+reason+" | Penerimaan dan Closing punya pemeriksaan server terpisah.";
         if(badge){badge.textContent="GAGAL MUAT";badge.classList.remove("is-live");}
         window.KPPStockDrafts?.onRendered({stockReady:false});
-        console.error("Stock load failed:",error);
+        console.error?.("Stock load failed:",error);
         return false;
     }
 }
