@@ -53,13 +53,13 @@ create table public.fuelman_mt_outbound_checks(
 );
 
 create function public.fuelman_sonding_check_immutable()
-returns trigger language plpgsql as $ begin return new; end $;
+returns trigger language plpgsql as $body$ begin return new; end $body$;
 create trigger trg_fuelman_sonding_check_immutable
 before update on public.fuelman_sonding_checks
 for each row execute function public.fuelman_sonding_check_immutable();
 
 create function public.kpp_mt_outbound_immutable()
-returns trigger language plpgsql as $ begin return new; end $;
+returns trigger language plpgsql as $body$ begin return new; end $body$;
 create trigger trg_kpp_mt_outbound_immutable
 before update on public.fuelman_mt_outbound_checks
 for each row execute function public.kpp_mt_outbound_immutable();
