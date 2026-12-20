@@ -3364,6 +3364,13 @@ function visibleStoragesForAccount(){
         .map(row=>row.code);
 }
 
+function requiredOpeningStoragesForAccount(){
+    if(isBoundFuelmanSession())return [String(ACTIVE_FUELMAN_SESSION.fuel_truck).toUpperCase()];
+    if(CURRENT_PROFILE?.role==="fuelman" && ACTIVE_FUELMAN_SESSION?.duty_type==="PIC_TRANSFER")
+        return closingStoragesForAccount();
+    return STORAGES.slice();
+}
+
 function applyFuelmanClosingLock(closingRows){
     if(!isBoundFuelmanSession())return false;
     const ft=String(ACTIVE_FUELMAN_SESSION.fuel_truck).toUpperCase();
@@ -4854,7 +4861,7 @@ async function loadStock(){
     updateClosingDifference();
     renderClosingCopyPreview();
     updateStockRefreshMeta(tanggal,shift);
-    const missing=STORAGES.filter(code=>!openingCodes.has(code));
+    const missing=requiredOpeningStoragesForAccount().filter(code=>!openingCodes.has(code));
     if(missing.length){
         const info=document.getElementById("stockRefreshInfo");
         if(info)info.textContent="OPENING BELUM LENGKAP: "+missing.join(", ")+". Sonding tidak menggantikan Opening. Saldo sistem untuk storage tersebut belum dapat dihitung.";
