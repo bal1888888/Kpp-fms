@@ -6509,44 +6509,6 @@ syncTransferDestination();
 updateOpeningConversion();
 updateReceiptCalculation();
 
-function ensureFuelmanStockPanelsVisible(){
-    if(CURRENT_PROFILE?.role!=="fuelman")return;
-
-    // Fuelman must always land on a visible Stock dashboard, regardless of
-    // collapse preferences saved earlier on this browser/device.
-    const position=document.getElementById("stockPositionContent");
-    const positionBtn=document.getElementById("toggleStockPositionBtn");
-    if(position){position.hidden=false;}
-    if(positionBtn){positionBtn.textContent="SEMBUNYIKAN";positionBtn.setAttribute("aria-expanded","true");}
-
-    const reconciliation=document.getElementById("stockReconciliation");
-    const reconciliationBtn=document.getElementById("toggleStockReconciliationBtn");
-    if(reconciliation){reconciliation.hidden=false;}
-    if(reconciliationBtn){reconciliationBtn.textContent="SEMBUNYIKAN";reconciliationBtn.setAttribute("aria-expanded","true");}
-
-    try{
-        const positionPrefs=JSON.parse(localStorage.getItem("kpp-stock-position-visibility-v1")||"{}");
-        localStorage.setItem("kpp-stock-position-visibility-v1",JSON.stringify({
-            ...(positionPrefs&&typeof positionPrefs==="object"&&!Array.isArray(positionPrefs)?positionPrefs:{}),
-            position:false,
-            reconciliation:false
-        }));
-    }catch(_error){}
-
-    const closingPanel=document.querySelector(".closing-panel[data-step='04']");
-    if(closingPanel){
-        closingPanel.classList.remove("is-collapsed","stock-section-hidden");
-        const toggle=closingPanel.querySelector(".workflow-toggle-btn");
-        if(toggle){toggle.textContent="SEMBUNYIKAN";toggle.setAttribute("aria-expanded","true");}
-    }
-    try{
-        const workflowPrefs=JSON.parse(localStorage.getItem("kpp-stock-workflow-collapse-v1")||"{}");
-        localStorage.setItem("kpp-stock-workflow-collapse-v1",JSON.stringify({
-            ...(workflowPrefs&&typeof workflowPrefs==="object"&&!Array.isArray(workflowPrefs)?workflowPrefs:{}),
-            "04":false
-        }));
-    }catch(_error){}
-}
 
 document.addEventListener("kpp-auth-ready",async(event)=>{
     CURRENT_PROFILE=event.detail.profile;
@@ -6560,7 +6522,34 @@ document.addEventListener("kpp-auth-ready",async(event)=>{
     }
 
     applyFuelmanIdentity();
-    ensureFuelmanStockPanelsVisible();
+    if(CURRENT_PROFILE?.role==="fuelman"){
+        // Keep the Fuelman stock dashboard and its FT Closing section visible,
+        // overriding any stale collapse preference saved on this browser.
+        const position=document.getElementById("stockPositionContent");
+        const positionBtn=document.getElementById("toggleStockPositionBtn");
+        if(position)position.hidden=false;
+        if(positionBtn){positionBtn.textContent="SEMBUNYIKAN";positionBtn.setAttribute("aria-expanded","true");}
+        const reconciliation=document.getElementById("stockReconciliation");
+        const reconciliationBtn=document.getElementById("toggleStockReconciliationBtn");
+        if(reconciliation)reconciliation.hidden=false;
+        if(reconciliationBtn){reconciliationBtn.textContent="SEMBUNYIKAN";reconciliationBtn.setAttribute("aria-expanded","true");}
+        try{
+            const prefs=JSON.parse(localStorage.getItem("kpp-stock-position-visibility-v1")||"{}");
+            localStorage.setItem("kpp-stock-position-visibility-v1",JSON.stringify({
+                ...(prefs&&typeof prefs==="object"&&!Array.isArray(prefs)?prefs:{}),
+                position:false,reconciliation:false
+            }));
+        }catch(_error){}
+        const closing=document.querySelector(".closing-panel[data-step='04']");
+        if(closing)closing.classList.remove("is-collapsed","stock-section-hidden");
+        try{
+            const prefs=JSON.parse(localStorage.getItem("kpp-stock-workflow-collapse-v1")||"{}");
+            localStorage.setItem("kpp-stock-workflow-collapse-v1",JSON.stringify({
+                ...(prefs&&typeof prefs==="object"&&!Array.isArray(prefs)?prefs:{}),
+                "04":false
+            }));
+        }catch(_error){}
+    }
     setAdminMovementTools();
     window.KPPStockDrafts?.start(window.KPP_SESSION?.user?.id||CURRENT_PROFILE?.user_id);
     // Recover the raw non-Closing draft IMMEDIATELY after Master choices load.
@@ -6658,7 +6647,7 @@ document.addEventListener("kpp-auth-ready",async(event)=>{
       btn.textContent="SEMBUNYIKAN";
       btn.setAttribute("aria-label","Sembunyikan atau tampilkan panel "+(title.textContent||""));
       head.appendChild(btn);
-      const initial=hasSaved?prefs[panel.dataset.step]===true:isMobile();
+      const initial=(CURRENT_PROFILE?.role==="fuelman" && panel.dataset.step==="04")?false:(hasSaved?prefs[panel.dataset.step]===true:isMobile());
       setCollapsed(panel,initial,{persist:false});
       const toggle=()=>setCollapsed(panel,!panel.classList.contains("is-collapsed"),{persist:true,focus:true});
       btn.addEventListener("click",e=>{e.stopPropagation();toggle()});
