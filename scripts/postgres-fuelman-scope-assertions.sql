@@ -2,7 +2,7 @@ select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222'
 select set_config('request.jwt.claim.role','fuelman',false);
 set role authenticated;
 
-do $$
+do $block$$
 declare n integer; snap jsonb;
 begin
   select count(*) into n from public.stock_opening where tanggal='2026-12-20' and shift=1;
@@ -104,12 +104,12 @@ begin
   update public.fuelman_sessions set fuel_truck='FT0075' where id='11111111-1111-4111-8111-111111111111';
   get diagnostics n = row_count;
   if n<>0 then raise exception 'Fuelman must not change the FT bound to the active session.'; end if;
-end $$;
+end $block$;
 
 reset role;
 select set_config('request.jwt.claim.role','admin',false);
 set role authenticated;
-do $
+do $block$
 declare n integer;
 begin
   begin
@@ -122,5 +122,5 @@ begin
   if n<>5 then raise exception 'Admin must retain all stock visibility, got %',n; end if;
   select count(*) into n from public.fuel_history where tanggal='2026-12-20' and shift=1;
   if n<>3 then raise exception 'Admin must retain all fuel history visibility, got %',n; end if;
-end $$;
+end $block$;
 reset role;
