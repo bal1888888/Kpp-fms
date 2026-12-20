@@ -44,6 +44,13 @@ begin
     if upper(trim(coalesce(new.jenis,''))) not in ('RECEIPT','TRANSFER') then
       raise exception 'Fuelman hanya boleh mencatat Penerimaan Transportir atau Transfer Storage.' using errcode='42501';
     end if;
+    if exists(
+      select 1 from public.stock_closing c
+      where c.tanggal=v_session.tanggal and c.shift=v_shift
+        and upper(trim(c.storage))=upper(trim(v_session.fuel_truck))
+    ) then
+      raise exception 'FT % sudah Closing. Transaksi baru dikunci; revisi hanya Admin/GL.',v_session.fuel_truck using errcode='42501';
+    end if;
     -- Transfer source is intentionally unrestricted. Only the destination is session-bound.
     return new;
   end if;
