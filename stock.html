@@ -2787,6 +2787,49 @@ function setAdminMovementTools(){
         .classList.toggle("hidden",!show);
 }
 
+/* Admin/GL recovery: restore the operational panels after the authenticated role is known.
+   This overrides stale browser view preferences only for stock editors. */
+function restoreAdminStockPanelVisibility(){
+    if(!isStockEditor())return;
+
+    const movement=document.getElementById("movementPanelContent");
+    const movementButton=document.getElementById("movementPanelToggle");
+    if(movement){
+        movement.classList.remove("hidden");
+        if(movementButton){
+            movementButton.textContent=" SEMBUNYIKAN";
+            movementButton.setAttribute("aria-expanded","true");
+        }
+    }
+
+    const position=document.getElementById("stockPositionContent");
+    const reconciliation=document.getElementById("stockReconciliation");
+    const positionButton=document.getElementById("toggleStockPositionBtn");
+    const reconciliationButton=document.getElementById("toggleStockReconciliationBtn");
+    if(position)position.hidden=false;
+    if(reconciliation)reconciliation.hidden=false;
+    if(positionButton){
+        positionButton.textContent="SEMBUNYIKAN";
+        positionButton.setAttribute("aria-expanded","true");
+    }
+    if(reconciliationButton){
+        reconciliationButton.textContent="SEMBUNYIKAN";
+        reconciliationButton.setAttribute("aria-expanded","true");
+    }
+
+    document.querySelectorAll(".workflow-panel[data-step]").forEach(panel=>{
+        panel.classList.remove("is-collapsed","stock-section-hidden","hidden");
+        const button=panel.querySelector(".workflow-toggle-btn");
+        if(button){
+            button.textContent="SEMBUNYIKAN";
+            button.setAttribute("aria-expanded","true");
+        }
+    });
+    document.querySelectorAll(".workflow-compact-tools [data-view]").forEach(button=>{
+        button.setAttribute("aria-pressed",String(button.dataset.view==="all"));
+    });
+}
+
 function fillStorageSelect(id,allowBlank=false){
     const el=document.getElementById(id);
     if(!el)return;
@@ -6522,6 +6565,7 @@ document.addEventListener("kpp-auth-ready",async(event)=>{
 
     applyFuelmanIdentity();
     setAdminMovementTools();
+    restoreAdminStockPanelVisibility();
     window.KPPStockDrafts?.start(window.KPP_SESSION?.user?.id||CURRENT_PROFILE?.user_id);
     // Recover the raw non-Closing draft IMMEDIATELY after Master choices load.
     // Never rely on Stock's four DB queries and the complete dashboard render
