@@ -98,7 +98,7 @@ begin
   end if;
 
   if p_tanggal is distinct from v_session.tanggal
-     or p_shift is distinct from case v_session.shift when 'Shift 1' then 1 when 'Shift 2' then 2 else null end
+     or p_shift is distinct from (case v_session.shift when 'Shift 1' then 1 when 'Shift 2' then 2 else null end)
      or v_destination <> upper(trim(coalesce(v_session.fuel_truck,''))) then
     raise exception 'Transfer harus menggunakan periode dan FT tujuan sesuai sesi aktif.' using errcode='42501';
   end if;
@@ -256,6 +256,77 @@ create trigger trg_kpp_fuelman_mt_outbound_session_scope
 before insert or update on public.fuelman_mt_outbound_checks
 for each row execute function public.kpp_guard_fuelman_mt_outbound_session_scope();
 
+create or replace function public.kpp_guard_fuelman_stock_session_scope()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_role text := coalesce(public.current_staff_role(),'');
+  v_session public.fuelman_sessions%rowtype;
+  v_shift integer;
+  v_type text;
+  v_storage text := upper(trim(coalesce(new.storage,'')));
+begin
+  if v_role <> 'fuelman' then return new; end if;
+  if auth.uid() is null then raise exception 'Akun Fuelman tidak terautentikasi.' using errcode='42501'; end if;
+
+  select * into v_session from public.fuelman_sessions s
+  where s.user_id=auth.uid() and s.status='ACTIVE'
+  order by s.created_at desc limit 1;
+  if not found then raise exception 'Sesi Fuelman belum ACTIVE.' using errcode='42501'; end if;
+
+  v_shift := case v_session.shift when 'Shift 1' then 1 when 'Shift 2' then 2 else null end;
+  if v_shift is null or new.tanggal is distinct from v_session.tanggal or new.shift is distinct from v_shift then
+    raise exception 'Opening/Closing hanya boleh dicatat pada periode shift ACTIVE milik Fuelman.' using errcode='42501';
+  end if;
+
+  select sm.storage_type into v_type from public.storage_master sm
+  where sm.code=v_storage and sm.active=true;
+  if v_type is null then raise exception 'Storage % tidak aktif.',v_storage; end if;
+
+  if v_session.duty_type='FUELMAN' then
+    if v_type<>'FT' or v_storage<>upper(trim(coalesce(v_session.fuel_truck,''))) then
+      raise exception 'Fuelman hanya boleh Opening/Closing FT pilihannya (%).',v_session.fuel_truck using errcode='42501';
+    end if;
+    if tg_table_name='stock_opening' and exists(
+      select 1 from public.stock_closing c
+      where c.tanggal=v_session.tanggal and c.shift=v_shift and c.storage=v_session.fuel_truck
+    ) then
+      raise exception 'FT % sudah Closing. Opening baru tidak diizinkan.',v_session.fuel_truck using errcode='42501';
+    end if;
+    if tg_table_name='stock_closing' then
+      if (to_jsonb(new)->>'session_id')::uuid is distinct from v_session.id
+         or (to_jsonb(new)->>'fuelman_user_id')::uuid is distinct from auth.uid() then
+        raise exception 'Closing harus terikat ke session Fuelman dan user yang aktif.' using errcode='42501';
+      end if;
+    end if;
+  elsif v_session.duty_type='PIC_TRANSFER' then
+    if v_type<>'MT' then raise exception 'PIC TRANSFER hanya boleh Opening/Closing MT aktif.' using errcode='42501'; end if;
+    if tg_table_name='stock_closing' then
+      if (to_jsonb(new)->>'session_id')::uuid is distinct from v_session.id
+         or (to_jsonb(new)->>'fuelman_user_id')::uuid is distinct from auth.uid() then
+        raise exception 'Closing PIC harus terikat ke session dan user yang aktif.' using errcode='42501';
+      end if;
+    end if;
+  else
+    raise exception 'Tugas shift Fuelman tidak valid.' using errcode='42501';
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists trg_kpp_fuelman_stock_opening_session_scope on public.stock_opening;
+create trigger trg_kpp_fuelman_stock_opening_session_scope
+before insert or update on public.stock_opening
+for each row execute function public.kpp_guard_fuelman_stock_session_scope();
+
+drop trigger if exists trg_kpp_fuelman_stock_closing_session_scope on public.stock_closing;
+create trigger trg_kpp_fuelman_stock_closing_session_scope
+before insert or update on public.stock_closing
+for each row execute function public.kpp_guard_fuelman_stock_session_scope();
+
 -- Fuelman reads only the active period and the storage scope assigned to that session.
 -- PIC_TRANSFER keeps its existing broad stock workspace; management roles remain global.
 drop policy if exists kpp_stock_opening_select on public.stock_opening;
@@ -375,8 +446,8 @@ with check (public.current_staff_role() in ('gl','admin','atasan'));
 drop policy if exists kpp_stock_closing_update on public.stock_closing;
 create policy kpp_stock_closing_update on public.stock_closing
 for update to authenticated
-using (public.current_staff_role() in ('gl','admin','atasan'))
-with check (public.current_staff_role() in ('gl','admin','atasan'));
+using (public.current_staff_role() in ('gl','admin'))
+with check (public.current_staff_role() in ('gl','admin'));
 
 drop policy if exists kpp_fuelman_sessions_insert on public.fuelman_sessions;
 create policy kpp_fuelman_sessions_insert on public.fuelman_sessions
