@@ -414,6 +414,8 @@
           window.KPP_ACTIVE_FUELMAN_SESSION=activeFuelmanSession;
         }
         if(!activeFuelmanSession)throw new Error("Start Shift terlebih dahulu agar pilihan FT dapat dikunci.");
+        activeFuelmanSession={...activeFuelmanSession,duty_type:activeFuelmanSession.duty_type||"FUELMAN"};
+        window.KPP_ACTIVE_FUELMAN_SESSION=activeFuelmanSession;
       }
       const {data,error} = await window.KPP.db.from("storage_tera_curves").select("storage_code,points");
       if (error) throw error;
