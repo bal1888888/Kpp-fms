@@ -2474,7 +2474,7 @@ const STOCK_PANEL_CONFIG={
     movement:{
         contentId:"movementPanelContent",
         buttonId:"movementPanelToggle",
-        storageKey:"kpp_stock_panel_movement_hidden"
+        storageKey:"kpp_stock_panel_movement_hidden_v2"
     }
 };
 
@@ -6547,7 +6547,7 @@ document.addEventListener("kpp-auth-ready",async(event)=>{
 <script>
 /* ===== KPP-FMS STOCK MOBILE WORKFLOW COMPACT v1 ===== */
 (()=>{
-  const PREF_KEY="kpp-stock-workflow-collapse-v1";
+  const PREF_KEY="kpp-stock-workflow-collapse-v2";
   const VIEW_KEY="kpp-stock-transaction-view-v1";
   const isMobile=()=>window.matchMedia("(max-width: 700px)").matches;
   const panels=()=>Array.from(document.querySelectorAll(".workflow-panel[data-step]"));
@@ -6618,13 +6618,13 @@ document.addEventListener("kpp-auth-ready",async(event)=>{
       btn.textContent="SEMBUNYIKAN";
       btn.setAttribute("aria-label","Sembunyikan atau tampilkan panel "+(title.textContent||""));
       head.appendChild(btn);
-      const initial=hasSaved?prefs[panel.dataset.step]===true:isMobile();
+      const initial=hasSaved?prefs[panel.dataset.step]===true:false;
       setCollapsed(panel,initial,{persist:false});
       const toggle=()=>setCollapsed(panel,!panel.classList.contains("is-collapsed"),{persist:true,focus:true});
       btn.addEventListener("click",e=>{e.stopPropagation();toggle()});
       head.addEventListener("click",e=>{if(e.target.closest("button"))return;toggle()});
     });
-    if(!hasSaved&&!isMobile())list.forEach(panel=>setCollapsed(panel,false,{persist:false}));
+    if(!hasSaved)list.forEach(panel=>setCollapsed(panel,false,{persist:false}));
     let savedView="all";try{savedView=localStorage.getItem(VIEW_KEY)||"all"}catch{}
     selectView(savedView,{persist:false,expand:false});
   }
@@ -6671,14 +6671,14 @@ document.addEventListener("kpp-auth-ready",async(event)=>{
 <script>
 /* Stock view-only collapse controls. Persisted per browser. Never modify storage values or forms. */
 (()=>{
-    const PREF_KEY="kpp-stock-position-visibility-v1";
+    const PREF_KEY="kpp-stock-position-visibility-v2";
     function init(){
         const position=document.getElementById("stockPositionContent");
         const recon=document.getElementById("stockReconciliation");
         const positionBtn=document.getElementById("toggleStockPositionBtn");
         const reconBtn=document.getElementById("toggleStockReconciliationBtn");
         if(!position||!recon||!positionBtn||!reconBtn)return;
-        const mobile=window.matchMedia("(max-width: 700px)").matches;
+        const mobile=window.matchMedia("(max-width: 700px)").matches; // Kept for layout only; panels start expanded.
         let prefs={};
         try{
             const stored=JSON.parse(localStorage.getItem(PREF_KEY)||"{}");
@@ -6695,8 +6695,8 @@ document.addEventListener("kpp-auth-ready",async(event)=>{
                 try{localStorage.setItem(PREF_KEY,JSON.stringify(prefs));}catch(_err){}
             }
         };
-        setCollapsed("position",typeof prefs.position==="boolean"?prefs.position:mobile,false);
-        setCollapsed("reconciliation",typeof prefs.reconciliation==="boolean"?prefs.reconciliation:mobile,false);
+        setCollapsed("position",typeof prefs.position==="boolean"?prefs.position:false,false);
+        setCollapsed("reconciliation",typeof prefs.reconciliation==="boolean"?prefs.reconciliation:false,false);
         positionBtn.addEventListener("click",()=>setCollapsed("position",!position.hidden,true));
         reconBtn.addEventListener("click",()=>setCollapsed("reconciliation",!recon.hidden,true));
     }
