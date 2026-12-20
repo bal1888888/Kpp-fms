@@ -85,3 +85,30 @@ jobs:
           psql --host localhost --username postgres --dbname kpp_fms_test \
             --set ON_ERROR_STOP=1 \
             --file scripts/postgres-receipt-assertions.sql
+      - name: Create disposable Fuelman FT scope database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb --host localhost --username postgres kpp_fms_fuelman_test
+      - name: Create Fuelman FT scope fixture
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host localhost --username postgres --dbname kpp_fms_fuelman_test \
+            --set ON_ERROR_STOP=1 \
+            --file scripts/postgres-fuelman-scope-fixture.sql
+      - name: Apply Fuelman FT session scope migration to disposable PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host localhost --username postgres --dbname kpp_fms_fuelman_test \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/migrations/20261220150000_fuelman_ft_session_scope_v1.sql
+      - name: Verify Fuelman FT scope and post-Closing guards
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host localhost --username postgres --dbname kpp_fms_fuelman_test \
+            --set ON_ERROR_STOP=1 \
+            --file scripts/postgres-fuelman-scope-assertions.sql
+
