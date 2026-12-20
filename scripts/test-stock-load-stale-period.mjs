@@ -21,7 +21,7 @@ function makeHarness(){
  const context={db,getPeriod:()=>period,alert:m=>alerts.push(m),Promise,
   stockWithDeadline:promise=>promise,
   document:{getElementById:()=>status},
-  console:{warn(){}},
+  console:{warn(){},error(){}},
   window:{KPPStockDrafts:{onRendered(){}}}};
  vm.createContext(context);
  vm.runInContext(code,context);
