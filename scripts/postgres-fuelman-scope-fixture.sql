@@ -1,5 +1,13 @@
-create role anon;
-create role authenticated;
+do $
+begin
+  create role anon;
+exception when duplicate_object then null;
+end $;
+do $
+begin
+  create role authenticated;
+exception when duplicate_object then null;
+end $;
 create schema auth;
 create schema private;
 
