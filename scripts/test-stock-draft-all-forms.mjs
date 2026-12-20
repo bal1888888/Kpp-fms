@@ -401,3 +401,9 @@ test("auth bootstrap restores unsaved fields BEFORE the network Stock request be
  assert.ok(actions.includes("error"));
  assert.equal(actions.filter(x=>x==="recover:false").length,2);
 });
+
+
+test("legacy sounding-check hook is safe when its removed panel is absent",()=>{
+ assert.match(html,/const storageInput=document\.getElementById\("soundingCheckStorage"\);/);
+ assert.match(html,/if\(!storageInput\|\|!frontInput\|\|!rearInput\|\|!result\|\|!status\|\|!preview\)return null;/);
+});
