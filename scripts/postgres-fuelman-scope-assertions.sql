@@ -2,7 +2,7 @@ select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222'
 select set_config('request.jwt.claim.role','fuelman',false);
 set role authenticated;
 
-do $block$$
+do $block$
 declare n integer; snap jsonb;
 begin
   select count(*) into n from public.stock_opening where tanggal='2026-12-20' and shift=1;
