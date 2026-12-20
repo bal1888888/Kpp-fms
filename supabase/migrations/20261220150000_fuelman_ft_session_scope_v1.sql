@@ -480,6 +480,69 @@ using (
   )
 );
 
+-- Management revisions bypass the Fuelman-only immutable evidence fields.
+create or replace function public.fuelman_sonding_check_immutable()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+begin
+  if public.current_staff_role() in ('gl','admin','atasan') then
+    return new;
+  end if;
+  if old.user_id is distinct from new.user_id
+    or old.tanggal is distinct from new.tanggal
+    or old.shift is distinct from new.shift
+    or old.storage is distinct from new.storage
+    or old.source_type is distinct from new.source_type
+    or old.source_mt is distinct from new.source_mt
+    or old.source_transporter is distinct from new.source_transporter
+    or old.before_front_cm is distinct from new.before_front_cm
+    or old.before_rear_cm is distinct from new.before_rear_cm
+    or old.before_final_cm is distinct from new.before_final_cm
+    or old.before_liters is distinct from new.before_liters
+    or old.before_at is distinct from new.before_at
+    or old.status <> 'OPEN'
+    or new.status not in ('COMPLETED','CANCELLED')
+    or old.cancelled_at is not null
+    or (new.status='COMPLETED' and (new.after_at is null or new.cancelled_at is not null))
+    or (new.status='CANCELLED' and (new.cancelled_at is null or new.after_at is not null)) then
+    raise exception 'Hasil sonding awal tidak dapat diubah. Hanya boleh menyelesaikan atau membatalkan pengecekan aktif.';
+  end if;
+  return new;
+end;
+$function$;
+
+create or replace function public.kpp_mt_outbound_immutable()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+begin
+  if public.current_staff_role() in ('gl','admin','atasan') then
+    return new;
+  end if;
+  if old.user_id is distinct from new.user_id
+    or old.tanggal is distinct from new.tanggal
+    or old.shift is distinct from new.shift
+    or old.storage_mt is distinct from new.storage_mt
+    or old.destination_ft is distinct from new.destination_ft
+    or old.before_front_cm is distinct from new.before_front_cm
+    or old.before_rear_cm is distinct from new.before_rear_cm
+    or old.before_final_cm is distinct from new.before_final_cm
+    or old.before_liters is distinct from new.before_liters
+    or old.before_at is distinct from new.before_at
+    or old.status <> 'OPEN'
+    or new.status not in ('COMPLETED','CANCELLED')
+    or old.cancelled_at is not null
+    or (new.status='COMPLETED' and (new.after_at is null or new.cancelled_at is not null))
+    or (new.status='CANCELLED' and (new.cancelled_at is null or new.after_at is not null)) then
+    raise exception 'Bukti sonding MT sebelum bersifat tetap, hanya dapat dilengkapi atau dibatalkan.';
+  end if;
+  return new;
+end;
+$function$;
+
 -- Management can review and revise sounding evidence after a Fuelman shift is closed.
 drop policy if exists "Fuelman reads own sounding checks" on public.fuelman_sonding_checks;
 create policy "Fuelman and management read sounding checks" on public.fuelman_sonding_checks
