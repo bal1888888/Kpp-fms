@@ -3748,7 +3748,21 @@ function updateReceiptCalculation(){
     const qtyInput=document.getElementById("receiptQty");
     const tankQtyInput=document.getElementById("receiptTankQty");
     const lossInput=document.getElementById("receiptLoss");
-    const destination=document.getElementById("receiptDestination").value;
+    const destinationInput=document.getElementById("receiptDestination");
+    const requiredReceiptElements=[
+        startInput,endInput,qtyInput,tankQtyInput,lossInput,destinationInput,
+        document.getElementById("receiptTankBeforeLabel"),
+        document.getElementById("receiptTankAfterLabel"),
+        document.getElementById("receiptTankQtyLabel"),
+        document.getElementById("receiptTankHeightBefore"),
+        document.getElementById("receiptTankHeightAfter"),
+        document.getElementById("receiptStatus")
+    ];
+    if(requiredReceiptElements.some(el=>!el)){
+        console.warn("Perhitungan Penerimaan dilewati: elemen form belum tersedia pada DOM ini.");
+        return null;
+    }
+    const destination=destinationInput.value;
 
     document.getElementById("receiptTankBeforeLabel").textContent=
         `Sonding ${destination} Sebelum Bongkar (CM)`;
@@ -4364,8 +4378,27 @@ function updateFlowMeterCalculation(){
 }
 
 function updateTransferCalculation(){
-    const source=document.getElementById("transferSource").value;
-    const destination=document.getElementById("transferDestination").value;
+    const sourceInput=document.getElementById("transferSource");
+    const destinationInput=document.getElementById("transferDestination");
+    const requiredTransferElements=[
+        sourceInput,destinationInput,
+        document.getElementById("transferSourceBeforeLabel"),
+        document.getElementById("transferSourceAfterLabel"),
+        document.getElementById("transferDestinationBeforeLabel"),
+        document.getElementById("transferDestinationAfterLabel"),
+        document.getElementById("transferQty"),
+        document.getElementById("transferSourceHeightBefore"),
+        document.getElementById("transferSourceHeightAfter"),
+        document.getElementById("transferDestinationHeightBefore"),
+        document.getElementById("transferDestinationHeightAfter"),
+        document.getElementById("transferStatus")
+    ];
+    if(requiredTransferElements.some(el=>!el)){
+        console.warn("Perhitungan Transfer dilewati: elemen form belum tersedia pada DOM ini.");
+        return null;
+    }
+    const source=sourceInput.value;
+    const destination=destinationInput.value;
     const qtyInput=document.getElementById("transferQty");
     const sourceSoundingQtyInput=document.getElementById("transferSourceSoundingQty");
     const status=document.getElementById("transferStatus");
@@ -4526,10 +4559,10 @@ function applyAccountSoundingIdentity(){
         }
     });
 
-    renderOpeningCopyPreview(safeTeraFromInput(
-        document.getElementById("openingStorage").value,
-        "openingHeight"
-    ));
+    const openingStorage=document.getElementById("openingStorage");
+    if(openingStorage){
+        renderOpeningCopyPreview(safeTeraFromInput(openingStorage.value,"openingHeight"));
+    }
     updateReceiptCalculation();
     updateTransferCalculation();
 }
@@ -5395,13 +5428,13 @@ function updateClosingDifference(){
     const totalDifference=actualTotal-systemTotal;
     const el=document.getElementById("closingDifferenceTotal");
 
-    if(hasAllActual && allBookQtyKnown){
+    if(el && hasAllActual && allBookQtyKnown){
         el.textContent=fmtSigned(totalDifference);
         el.className=
             totalDifference>0?"diff-positive":
             totalDifference<0?"diff-negative":
             "diff-zero";
-    }else{
+    }else if(el){
         el.textContent="-";
         el.className="";
     }
