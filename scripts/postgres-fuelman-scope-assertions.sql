@@ -109,9 +109,15 @@ end $$;
 reset role;
 select set_config('request.jwt.claim.role','admin',false);
 set role authenticated;
-do $$
+do $
 declare n integer;
 begin
+  begin
+    update public.fuelman_sessions set fuel_truck='FT0075'
+    where id='11111111-1111-4111-8111-111111111111';
+    raise exception 'Expected active session FT to be immutable even for Admin.';
+  exception when sqlstate '42501' then null;
+  end;
   select count(*) into n from public.stock_opening where tanggal='2026-12-20' and shift=1;
   if n<>5 then raise exception 'Admin must retain all stock visibility, got %',n; end if;
   select count(*) into n from public.fuel_history where tanggal='2026-12-20' and shift=1;
