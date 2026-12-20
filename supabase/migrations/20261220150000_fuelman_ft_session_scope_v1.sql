@@ -498,7 +498,7 @@ using (
 )
 with check (
   public.current_staff_role() in ('gl','admin','atasan')
-  or (user_id=auth.uid() and status in ('COMPLETED','CANCELLED','OPEN'))
+  or (user_id=auth.uid() and status in ('COMPLETED','CANCELLED'))
 );
 
 drop policy if exists "Fuelman views own MT outbound checks" on public.fuelman_mt_outbound_checks;
@@ -518,7 +518,7 @@ using (
 )
 with check (
   public.current_staff_role() in ('gl','admin','atasan')
-  or (user_id=auth.uid() and status in ('COMPLETED','CANCELLED','OPEN'))
+  or (user_id=auth.uid() and status in ('COMPLETED','CANCELLED'))
 );
 
 -- Fuelman can create the initial Opening/Closing through the guarded RPC,
