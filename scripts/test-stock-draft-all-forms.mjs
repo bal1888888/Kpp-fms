@@ -384,6 +384,7 @@ test("auth bootstrap restores unsaved fields BEFORE the network Stock request be
    loadStorageMaster:async()=>{actions.push("master");},
    loadTransporterOptions:async()=>{actions.push("transporters");},
    applyFuelmanIdentity:()=>actions.push("identity"),
+   restoreAdminStockPanelVisibility:()=>actions.push("restore-panels"),
    setAdminMovementTools:()=>actions.push("role"),
    loadStock:async()=>{actions.push("fetch");throw new Error("temporary network failure");},
    loadClosingFast:()=>{actions.push("closing-fast");},
