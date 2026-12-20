@@ -4951,6 +4951,7 @@ function renderStockReconciliation({tanggal,shift,openingRows,movementRows,fuelR
 
     const openingTotal=(openingRows||[]).reduce((sum,row)=>sum+n(row.qty),0);
     const visibleCodes=new Set(Object.keys(calculatedStock||{}));
+    const visibleStorageList=Array.from(visibleCodes);
     const receiptRows=(movementRows||[]).filter(row=>row.jenis==="RECEIPT" && visibleCodes.has(row.destination_storage));
     const receiptTotalComplete=receiptRows.every(row=>receiptStockQuantity(row)!==null);
     const receiptTotal=receiptRows.reduce((sum,row)=>sum+(receiptStockQuantity(row)??0),0);
@@ -4988,10 +4989,10 @@ function renderStockReconciliation({tanggal,shift,openingRows,movementRows,fuelR
         });
     }
     const closingTotal=closingComplete
-        ?visibleCodes.reduce((sum,storage)=>sum+n(physicalStock[storage]),0)
+        ?visibleStorageList.reduce((sum,storage)=>sum+n(physicalStock[storage]),0)
         :0;
-    const closingSystemTotal=visibleCodes.reduce((sum,storage)=>sum+n(calculatedStock?.[storage]),0);
-    const closingHasSystem=visibleCodes.every(storage=>calculatedStock?.[storage]!==null && calculatedStock?.[storage]!==undefined);
+    const closingSystemTotal=visibleStorageList.reduce((sum,storage)=>sum+n(calculatedStock?.[storage]),0);
+    const closingHasSystem=visibleStorageList.every(storage=>calculatedStock?.[storage]!==null && calculatedStock?.[storage]!==undefined);
     const delta=closingComplete&&closingHasSystem?closingTotal-closingSystemTotal:null;
 
     const status=delta===null
