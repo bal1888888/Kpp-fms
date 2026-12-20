@@ -24,6 +24,8 @@ test("Fuelman Opening and receipt destination are bound to the selected FT",()=>
   assert.match(stock,/Penerimaan Fuelman hanya boleh masuk ke FT/);
   assert.match(migration,/kpp_guard_fuelman_stock_session_scope/);
   assert.match(migration,/trg_kpp_fuelman_session_scope_immutable/);
+  assert.match(migration,/Fuelman or management update sounding checks/);
+  assert.match(migration,/Fuelman or management update MT outbound checks/);
   assert.match(migration,/kpp_stock_movement_fuelman_duty_guard/);
 });
 
