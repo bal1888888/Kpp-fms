@@ -100,14 +100,14 @@ for select to authenticated using(user_id=auth.uid());
 create policy kpp_fuelman_sonding_insert on public.fuelman_sonding_checks
 for insert to authenticated with check(user_id=auth.uid());
 create policy "Fuelman completes own sounding check" on public.fuelman_sonding_checks
-for update to authenticated using(user_id=auth.uid() and status='OPEN') with check(user_id=auth.uid() and status in ('COMPLETED','CANCELLED','OPEN'));
+for update to authenticated using(user_id=auth.uid() and status='OPEN') with check(user_id=auth.uid() and status in ('COMPLETED','CANCELLED'));
 
 create policy "Fuelman views own MT outbound checks" on public.fuelman_mt_outbound_checks
 for select to authenticated using(user_id=auth.uid());
 create policy kpp_fuelman_mt_outbound_insert on public.fuelman_mt_outbound_checks
 for insert to authenticated with check(user_id=auth.uid());
 create policy "Fuelman completes or cancels own MT outbound checks" on public.fuelman_mt_outbound_checks
-for update to authenticated using(user_id=auth.uid() and status='OPEN') with check(user_id=auth.uid() and status in ('COMPLETED','CANCELLED','OPEN'));
+for update to authenticated using(user_id=auth.uid() and status='OPEN') with check(user_id=auth.uid() and status in ('COMPLETED','CANCELLED'));
 
 grant usage on schema public,auth,private to authenticated;
 grant execute on function auth.uid() to authenticated;
