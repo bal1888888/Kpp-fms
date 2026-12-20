@@ -123,6 +123,7 @@ grant select on public.storage_master to authenticated;
 grant select,insert,update on public.fuelman_sessions,public.stock_opening,public.stock_closing,
   public.stock_movements,public.fuel_history,public.fuelman_sonding_checks,
   public.fuelman_mt_outbound_checks to authenticated;
+grant usage,select on all sequences in schema public to authenticated;
 
 insert into public.storage_master(code,active,storage_type,tera_profile,warehouse) values
 ('MT01',true,'MT','TEST','MT01'),
