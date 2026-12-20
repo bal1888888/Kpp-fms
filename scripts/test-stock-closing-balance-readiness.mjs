@@ -42,7 +42,7 @@ test("full-load Closing diff is refreshed only once data readiness is true",()=>
  assert.ok(ready>=0);
  const rest=section.slice(ready);
  assert.match(rest,/closingStoragesForAccount\(\)\.forEach/);
- assert.match(rest,/updateClosingDifference\(\);/);
+ assert.match(rest,/runStockRender\("Perbandingan Closing",\(\)=>updateClosingDifference\(\),renderFailures\)/);
  assert.match(rest,/renderClosingCopyPreview\(\);/);
  assert.doesNotMatch(rest,/renderClosing\(/,"Must not wipe typed sounding during refresh");
 });
