@@ -43,7 +43,7 @@ test("full-load Closing diff is refreshed only once data readiness is true",()=>
  const rest=section.slice(ready);
  assert.match(rest,/closingStoragesForAccount\(\)\.forEach/);
  assert.match(rest,/runStockRender\("Perbandingan Closing",\(\)=>updateClosingDifference\(\),renderFailures\)/);
- assert.match(rest,/renderClosingCopyPreview\(\);/);
+ assert.match(rest,/runStockRender\("Preview Closing",\(\)=>renderClosingCopyPreview\(\),renderFailures\)/);
  assert.doesNotMatch(rest,/renderClosing\(/,"Must not wipe typed sounding during refresh");
 });
 test("missing Opening does not render fictional zero capacity or false audit",()=>{
