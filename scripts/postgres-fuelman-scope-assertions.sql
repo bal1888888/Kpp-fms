@@ -128,6 +128,14 @@ begin
     raise exception 'Expected active session FT to be immutable even for Admin.';
   exception when sqlstate '42501' then null;
   end;
+  update public.stock_opening set qty=10001
+  where tanggal='2026-12-20' and shift=1 and storage='MT01';
+  get diagnostics n = row_count;
+  if n<>1 then raise exception 'Admin must be able to revise Opening.'; end if;
+  update public.stock_closing set actual_qty=6001
+  where tanggal='2026-12-20' and shift=1 and storage='FT0077';
+  get diagnostics n = row_count;
+  if n<>1 then raise exception 'Admin must be able to revise Closing.'; end if;
   select count(*) into n from public.stock_opening where tanggal='2026-12-20' and shift=1;
   if n<>5 then raise exception 'Admin must retain all stock visibility, got %',n; end if;
   select count(*) into n from public.fuel_history where tanggal='2026-12-20' and shift=1;
