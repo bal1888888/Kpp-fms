@@ -7,7 +7,12 @@ test("Stock, Dashboard and Daily Report require complete shift opening/closing s
   for(const name of ["stock.html","dashboard.html","daily-report.html"]){
     const html=read(name);
     assert.match(html,/const openingStorages=\((?:o\.data|openingRows)\|\|\[\]\)\s*\.map\(row=>String\(row\.storage\|\|""\)/,name);
-    assert.match(html,/openingStorages\.length>0 && openingStorages\.every\(storage=>/,name);
+    if(name==="stock.html"){
+      assert.match(html,/closingStorages\.length>0 && closingStorages\.every\(storage=>/,name);
+      assert.match(html,/const requestedClosingStorages=typeof closingStoragesForAccount==="function"/,name);
+    }else{
+      assert.match(html,/openingStorages\.length>0 && openingStorages\.every\(storage=>/,name);
+    }
     assert.match(html,/closingRows(?:Valid)?\.some\(row=>String\(row\.storage(?:\|\|"")?\)/,name);
     assert.match(html,/if\(closingComplete\)\{/,name);
   }
