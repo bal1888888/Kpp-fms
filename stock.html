@@ -3441,8 +3441,8 @@ function applyFuelmanClosingLock(closingRows){
 
 function buildClosingCopyReport(){
     const {tanggal,shift}=getPeriod();
-    const operator=document.getElementById("closingOperator").value.trim()||soundingOfficerName()||"-";
-    const note=document.getElementById("closingNote").value.trim();
+    const operator=document.getElementById("closingOperator")?.value?.trim()||soundingOfficerName()||"-";
+    const note=document.getElementById("closingNote")?.value?.trim()||"";
     const storages=closingStoragesForAccount();
     let complete=true;
     let systemTotal=0;
@@ -5075,6 +5075,10 @@ function renderStockCards(stock,sourceLabel="SISTEM"){
     const total=visibleStorages.reduce((sum,code)=>sum+n(stock[code]),0);
     const visibleCapacity=visibleStorages.reduce((sum,code)=>sum+capacity(code),0);
     const cards=document.getElementById("stockCards");
+    if(!cards){
+        console.warn("Stock cards container tidak tersedia pada DOM ini.");
+        return;
+    }
     cards.innerHTML="";
 
     visibleStorages.forEach(storage=>{
@@ -5128,7 +5132,8 @@ function renderStockCards(stock,sourceLabel="SISTEM"){
     const totalCardClass=totalState==="critical"?"capacity-critical":totalState==="low"?"capacity-low":totalState==="high"?"capacity-high":"capacity-safe";
     const totalStatus=totalState==="critical"?"KRITIS":totalState==="low"?"RENDAH":totalState==="high"?"TINGGI":"AMAN";
 
-    document.getElementById("stockTotalWide").innerHTML=`
+    const totalWide=document.getElementById("stockTotalWide");
+    if(totalWide)totalWide.innerHTML=`
     <div class="stock-total-card ${totalCardClass}">
         <div class="stock-total-main">
             <small>${isBoundFuelmanSession()?"TOTAL STOCK MT + FT ANDA":"TOTAL STOCK ALL WHS"} • ${incomplete?"BELUM LENGKAP":esc(sourceLabel)}</small>
@@ -5172,33 +5177,31 @@ function applyClosingRevisionUi(savedClosing){
     });
 
     if(state.isFinal){
-        note.disabled=!canRevise;
-        carry.checked=true;
-        carry.disabled=true;
-        document.getElementById("carryForwardLabel").innerHTML="<b>OTOMATIS SAAT REVISI:</b> Closing fisik yang direvisi akan memperbarui Opening shift berikutnya jika datanya masih cocok. Centang dikunci agar riwayat tidak terputus.";
-        saveButton.disabled=!canRevise;
-        saveButton.textContent=canRevise?"SIMPAN REVISI STOCK AKHIR":"STOCK AKHIR TERKUNCI";
-        revisionBox.classList.toggle("hidden",!canRevise);
-        operatorLabel.textContent=canRevise?"Akun Revisi (GL/Admin)":"Petugas Sonding Closing";
-        status.textContent=canRevise
+        if(note)note.disabled=!canRevise;
+        if(carry){carry.checked=true;carry.disabled=true;}
+        const carryLabel=document.getElementById("carryForwardLabel");
+        if(carryLabel)carryLabel.innerHTML="<b>OTOMATIS SAAT REVISI:</b> Closing fisik yang direvisi akan memperbarui Opening shift berikutnya jika datanya masih cocok. Centang dikunci agar riwayat tidak terputus.";
+        if(saveButton){saveButton.disabled=!canRevise;saveButton.textContent=canRevise?"SIMPAN REVISI STOCK AKHIR":"STOCK AKHIR TERKUNCI";}
+        if(revisionBox)revisionBox.classList.toggle("hidden",!canRevise);
+        if(operatorLabel)operatorLabel.textContent=canRevise?"Akun Revisi (GL/Admin)":"Petugas Sonding Closing";
+        if(status)status.textContent=canRevise
             ? "[OK] Stock akhir sudah tersimpan. Mode revisi aktif khusus GL/Admin."
             : "[TERKUNCI] Stock akhir sudah tersimpan. Revisi hanya GL/Admin.";
         return state;
     }
 
-    note.disabled=false;
+    if(note)note.disabled=false;
     const fuelmanAutoCarry=CURRENT_PROFILE?.role==="fuelman";
-    if(fuelmanAutoCarry)carry.checked=true;
-    carry.disabled=fuelmanAutoCarry;
-    document.getElementById("carryForwardLabel").innerHTML=fuelmanAutoCarry
+    if(carry){if(fuelmanAutoCarry)carry.checked=true;carry.disabled=fuelmanAutoCarry;}
+    const carryLabel=document.getElementById("carryForwardLabel");
+    if(carryLabel)carryLabel.innerHTML=fuelmanAutoCarry
         ? "<b>OTOMATIS (WAJIB):</b> Stock Closing Fuelman menjadi saldo Opening sistem shift berikutnya. Perbedaan sonding fisik awal shift ditindaklanjuti terpisah oleh Admin/GL."
         : "Jadikan Stock Fisik ini sebagai <b>Stock Opening shift berikutnya</b>. Shift 1 → Shift 2, Shift 2 → Shift 1 besok.";
-    saveButton.disabled=false;
-    saveButton.textContent=state.hasSaved?"SIMPAN SISA STOCK CLOSING":"SIMPAN STOCK CLOSING";
-    revisionBox.classList.add("hidden");
+    if(saveButton){saveButton.disabled=false;saveButton.textContent=state.hasSaved?"SIMPAN SISA STOCK CLOSING":"SIMPAN STOCK CLOSING";}
+    if(revisionBox)revisionBox.classList.add("hidden");
     if(revisionReason)revisionReason.value="";
-    operatorLabel.textContent="Petugas Sonding Closing (Akun Login)";
-    status.textContent=state.hasSaved
+    if(operatorLabel)operatorLabel.textContent="Petugas Sonding Closing (Akun Login)";
+    if(status)status.textContent=state.hasSaved
         ? "[INFO] Closing periode ini belum lengkap. Baris yang sudah tersimpan dikunci; lengkapi storage yang belum."
         : "";
     return state;
@@ -5226,6 +5229,10 @@ function renderClosing(stock,savedClosing){
     });
 
     const body=document.getElementById("closingBody");
+    if(!body){
+        console.warn("Closing body tidak tersedia pada DOM ini; komponen Closing dilewati, data Stock tetap dimuat.");
+        return;
+    }
     body.innerHTML="";
 
     const closingStorages=closingStoragesForAccount();
@@ -5276,17 +5283,22 @@ function renderClosing(stock,savedClosing){
 
     if(firstSaved){
         if(!(CURRENT_PROFILE && CURRENT_PROFILE.role==="fuelman")){
-            document.getElementById("closingOperator").value=firstSaved.operator||"";
+            const operatorInput=document.getElementById("closingOperator");
+            if(operatorInput)operatorInput.value=firstSaved.operator||"";
         }
-        document.getElementById("closingNote").value=firstSaved.note||"";
-        document.getElementById("closingStatus").textContent=
-            "[OK] Stock closing periode ini sudah pernah disimpan. Bisa diperbarui bila perlu.";
+        const noteInput=document.getElementById("closingNote");
+        if(noteInput)noteInput.value=firstSaved.note||"";
+        const status=document.getElementById("closingStatus");
+        if(status)status.textContent="[OK] Stock closing periode ini sudah pernah disimpan. Bisa diperbarui bila perlu.";
     }else{
         if(!(CURRENT_PROFILE && CURRENT_PROFILE.role==="fuelman")){
-            document.getElementById("closingOperator").value="";
+            const operatorInput=document.getElementById("closingOperator");
+            if(operatorInput)operatorInput.value="";
         }
-        document.getElementById("closingNote").value="";
-        document.getElementById("closingStatus").textContent="";
+        const noteInput=document.getElementById("closingNote");
+        if(noteInput)noteInput.value="";
+        const status=document.getElementById("closingStatus");
+        if(status)status.textContent="";
     }
 
     applyFuelmanIdentity();
@@ -5375,8 +5387,10 @@ function updateClosingDifference(){
         }
     });
 
-    document.getElementById("closingSystemTotal").textContent=hasAllActual?(allBookQtyKnown?fmt(systemTotal):(closingStorages.some(missingOpeningForPeriod)?"Opening belum lengkap":"Menunggu saldo server")):"Isi sonding dahulu";
-    document.getElementById("closingActualTotal").textContent=hasAllActual?fmt(actualTotal):"-";
+    const systemTotalEl=document.getElementById("closingSystemTotal");
+    const actualTotalEl=document.getElementById("closingActualTotal");
+    if(systemTotalEl)systemTotalEl.textContent=hasAllActual?(allBookQtyKnown?fmt(systemTotal):(closingStorages.some(missingOpeningForPeriod)?"Opening belum lengkap":"Menunggu saldo server")):"Isi sonding dahulu";
+    if(actualTotalEl)actualTotalEl.textContent=hasAllActual?fmt(actualTotal):"-";
 
     const totalDifference=actualTotal-systemTotal;
     const el=document.getElementById("closingDifferenceTotal");
@@ -5395,6 +5409,10 @@ function updateClosingDifference(){
 
 function renderMovement(movementData,fuelData){
     const body=document.getElementById("movementBody");
+    if(!body){
+        console.warn("Movement body tidak tersedia pada DOM ini; komponen Pergerakan dilewati.");
+        return;
+    }
     body.innerHTML="";
 
     const boundFt=isBoundFuelmanSession()?String(ACTIVE_FUELMAN_SESSION.fuel_truck).toUpperCase():"";
