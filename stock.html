@@ -6512,6 +6512,7 @@ updateReceiptCalculation();
 
 // Admin/Fuelman: buka Posisi Stock segera saat autentikasi selesai.
 // Listener terpisah agar panel tidak menunggu load Master/Transportir.
+// Pastikan perubahan panel ikut terbit pada publikasi GitHub Pages berikutnya.
 document.addEventListener("kpp-auth-ready",(event)=>{
     const role=String(event.detail?.profile?.role||"").toLowerCase();
     if(!["admin","fuelman"].includes(role))return;
