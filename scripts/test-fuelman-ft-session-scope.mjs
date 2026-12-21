@@ -40,7 +40,9 @@ test("Fuelman transfer source remains unrestricted while destination is session-
 test("Stock Cek Sonding reuses the Fuelman component and FT scope",()=>{
   assert.match(stock,/id="quickSondingPanel"/);
   assert.match(stock,/fuelman-quick-sonding\.js\?v=20261220-ft-scope1/);
-  assert.match(sounding,/list\.filter\(item=>item\.storage_type==="MT" \|\| String\(item\.code\|\|""\)\.toUpperCase\(\)===String\(activeFuelmanSession\.fuel_truck\|\|""\)\.toUpperCase\(\)\)/);
+  assert.match(sounding,/const isFuelmanDashboard = \/\(\?:\^\|\\\/\)fuelman\\\.html\$\/i\.test\(window\.location\.pathname\)/);
+  assert.match(sounding,/rows = isFuelmanDashboard \? list : list\.filter\(item =>/);
+  assert.match(sounding,/String\(activeFuelmanSession\?\.fuel_truck \|\| ""\)\.toUpperCase\(\)/);
   assert.match(migration,/kpp_guard_fuelman_sonding_session_scope/);
   assert.match(migration,/kpp_guard_fuelman_mt_outbound_session_scope/);
 });
