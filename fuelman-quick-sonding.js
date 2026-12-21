@@ -430,9 +430,9 @@
       const {data,error} = await window.KPP.db.from("storage_tera_curves").select("storage_code,points");
       if (error) throw error;
       for (const curve of data || []) window.KPP_TERA.setCustomCurve(curve.storage_code,curve.points);
-      rows = profile?.role==="fuelman" && activeFuelmanSession.duty_type==="FUELMAN"
-        ? list.filter(item=>item.storage_type==="MT" || String(item.code||"").toUpperCase()===String(activeFuelmanSession.fuel_truck||"").toUpperCase())
-        : list;
+      // Cek sonding is an independent physical check: Fuelman may select
+      // any active MT or FT, not only the FT assigned to the current session.
+      rows = list;
       sessionLocked=false;
       if(profile?.role==="fuelman" && activeFuelmanSession.duty_type==="FUELMAN"){
         const shiftNo=activeFuelmanSession.shift==="Shift 1"?1:2;
