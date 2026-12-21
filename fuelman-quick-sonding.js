@@ -415,7 +415,7 @@
         throw new Error("Koneksi data sonding belum siap.");
       const list = await window.KPPStorage.load(window.KPP.db, {activeOnly:true});
       if (!list.length) throw new Error("Master MT/FT kosong.");
-      if(profile?.role==="fuelman"){
+      if(!isFuelmanDashboard && profile?.role==="fuelman"){
         activeFuelmanSession=window.KPP_ACTIVE_FUELMAN_SESSION||null;
         if(!activeFuelmanSession && window.KPP_SESSION?.user?.id){
           const sessionResult=await window.KPP.db.from("fuelman_sessions")
@@ -426,9 +426,6 @@
           activeFuelmanSession=sessionResult.data||null;
           window.KPP_ACTIVE_FUELMAN_SESSION=activeFuelmanSession;
         }
-        // Cek Sonding is an independent inspection tool, not part of Stock.
-        // It must remain available before Start Shift and across every active MT/FT.
-        // If a session exists, retain it only for the existing closing/lock checks.
         if(activeFuelmanSession){
           activeFuelmanSession={...activeFuelmanSession,duty_type:activeFuelmanSession.duty_type||"FUELMAN"};
           window.KPP_ACTIVE_FUELMAN_SESSION=activeFuelmanSession;
