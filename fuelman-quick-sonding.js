@@ -423,9 +423,13 @@
           activeFuelmanSession=sessionResult.data||null;
           window.KPP_ACTIVE_FUELMAN_SESSION=activeFuelmanSession;
         }
-        if(!activeFuelmanSession)throw new Error("Start Shift terlebih dahulu agar pilihan FT dapat dikunci.");
-        activeFuelmanSession={...activeFuelmanSession,duty_type:activeFuelmanSession.duty_type||"FUELMAN"};
-        window.KPP_ACTIVE_FUELMAN_SESSION=activeFuelmanSession;
+        // Cek Sonding is an independent inspection tool, not part of Stock.
+        // It must remain available before Start Shift and across every active MT/FT.
+        // If a session exists, retain it only for the existing closing/lock checks.
+        if(activeFuelmanSession){
+          activeFuelmanSession={...activeFuelmanSession,duty_type:activeFuelmanSession.duty_type||"FUELMAN"};
+          window.KPP_ACTIVE_FUELMAN_SESSION=activeFuelmanSession;
+        }
       }
       // Built-in MT/FT tera tables are already loaded from tera-data_v1_aug2026.js.
       // Custom curves are an optional override; a missing table or denied SELECT
@@ -446,7 +450,7 @@
       // any active MT or FT, not only the FT assigned to the current session.
       rows = list;
       sessionLocked=false;
-      if(profile?.role==="fuelman" && activeFuelmanSession.duty_type==="FUELMAN"){
+      if(profile?.role==="fuelman" && activeFuelmanSession?.duty_type==="FUELMAN"){
         const shiftNo=activeFuelmanSession.shift==="Shift 1"?1:2;
         const closingResult=await window.KPP.db.from("stock_closing").select("storage")
           .eq("tanggal",activeFuelmanSession.tanggal).eq("shift",shiftNo)
