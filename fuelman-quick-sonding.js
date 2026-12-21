@@ -487,7 +487,20 @@
     void fetchEvidence();
   }
   storage.addEventListener("change", onChoiceChange);
+  // Make the three purpose tiles reliably clickable on desktop and mobile.
+  // Explicitly handle the tile click instead of relying only on native label/radio behavior.
   purposeInputs.forEach(input => input.addEventListener("change", onChoiceChange));
+  document.querySelectorAll(".fuel-quick-choice").forEach(tile => {
+    tile.style.cursor = "pointer";
+    tile.style.pointerEvents = "auto";
+    tile.addEventListener("click", event => {
+      event.preventDefault();
+      const input = tile.querySelector('input[name="quickSondingPurpose"]');
+      if (!input || input.checked) return;
+      input.checked = true;
+      input.dispatchEvent(new Event("change", {bubbles:true}));
+    });
+  });
   sourceSelect.addEventListener("change", onChoiceChange);
   transporterPick.addEventListener("click", () => {
     if (!ready || !needsSource()) return;
