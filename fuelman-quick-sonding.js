@@ -427,9 +427,21 @@
         activeFuelmanSession={...activeFuelmanSession,duty_type:activeFuelmanSession.duty_type||"FUELMAN"};
         window.KPP_ACTIVE_FUELMAN_SESSION=activeFuelmanSession;
       }
-      const {data,error} = await window.KPP.db.from("storage_tera_curves").select("storage_code,points");
-      if (error) throw error;
-      for (const curve of data || []) window.KPP_TERA.setCustomCurve(curve.storage_code,curve.points);
+      // Built-in MT/FT tera tables are already loaded from tera-data_v1_aug2026.js.
+      // Custom curves are an optional override; a missing table or denied SELECT
+      // must not block the standard Fuelman sounding form from opening.
+      const customCurveResult = await window.KPP.db.from("storage_tera_curves").select("storage_code,points");
+      if (customCurveResult.error) {
+        console.warn("Tabel tera custom tidak tersedia; memakai tabel tera bawaan:", customCurveResult.error.message);
+      } else {
+        for (const curve of customCurveResult.data || []) {
+          try {
+            window.KPP_TERA.setCustomCurve(curve.storage_code,curve.points);
+          } catch (curveError) {
+            console.warn("Kurva tera custom dilewati:",curve.storage_code,curveError.message);
+          }
+        }
+      }
       // Cek sonding is an independent physical check: Fuelman may select
       // any active MT or FT, not only the FT assigned to the current session.
       rows = list;
