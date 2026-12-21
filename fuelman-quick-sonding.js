@@ -3,6 +3,9 @@
   "use strict";
   const $ = id => document.getElementById(id);
   const panel = $("quickSondingPanel");
+  // The shared component has different scope rules on the two pages.
+  // Fuelman dashboard Cek Sonding is independent; Stock remains session-bound.
+  const isFuelmanDashboard = /(?:^|\/)fuelman\.html$/i.test(window.location.pathname);
   if (!panel) return;
   const content = $("quickSondingContent"), toggle = $("quickSondingToggle");
   const storage = $("quickSondingStorage"), front = $("quickSondingFront"), rear = $("quickSondingRear");
@@ -446,11 +449,13 @@
           }
         }
       }
-      // Cek sonding is an independent physical check: Fuelman may select
-      // any active MT or FT, not only the FT assigned to the current session.
-      rows = list;
+      // Fuelman dashboard: all active MT/FT are available for physical checks.
+      // Stock page: retain the original MT + active-session FT restriction.
+      rows = isFuelmanDashboard ? list : list.filter(item =>
+        item.storage_type === "MT" || String(item.code || "").toUpperCase() ===
+          String(activeFuelmanSession?.fuel_truck || "").toUpperCase());
       sessionLocked=false;
-      if(profile?.role==="fuelman" && activeFuelmanSession?.duty_type==="FUELMAN"){
+      if(!isFuelmanDashboard && profile?.role==="fuelman" && activeFuelmanSession?.duty_type==="FUELMAN"){
         const shiftNo=activeFuelmanSession.shift==="Shift 1"?1:2;
         const closingResult=await window.KPP.db.from("stock_closing").select("storage")
           .eq("tanggal",activeFuelmanSession.tanggal).eq("shift",shiftNo)
